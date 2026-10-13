@@ -31,7 +31,7 @@ class ValidateSupportedNetexVersionTest {
     new ValidateSupportedNetexVersion(LATEST_SUPPORTED_MAJOR_VERSION);
 
   /**
-   * Versions netex-java-model ships a schema for, in the three-segment form the Nordic profile
+   * Versions netex2-java-model ships a schema for, in the three-segment form the Nordic profile
    * declares them in, under the default major version ceiling. {@code 1.04} is worth naming: it is
    * what a file declares for the schema the enum calls {@code 1.04beta}, which is why only the
    * numeric part of the enum name is compared. The point is that the rule reports on the schemas
@@ -172,7 +172,7 @@ class ValidateSupportedNetexVersionTest {
 
   /**
    * The latest supported major version is configuration, not a constant. Raising it to 2 stops the
-   * ceiling firing for a NeTEx 2 file: 2.0 then passes, since netex-java-model ships a 2.0 schema,
+   * ceiling firing for a NeTEx 2 file: 2.0 then passes, since netex2-java-model ships a 2.0 schema,
    * and 2.1 is reported by the allowlist, since it does not ship one for that.
    */
   @Test

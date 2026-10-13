@@ -15,15 +15,15 @@ import org.entur.netex.validation.validator.ValidationIssue;
 import org.entur.netex.validation.validator.ValidationRule;
 import org.entur.netex.validation.validator.xpath.AbstractXPathValidationRule;
 import org.entur.netex.validation.validator.xpath.XPathRuleValidationContext;
-import org.rutebanken.netex.validation.NeTExValidator;
+import org.entur.netex2.validation.NeTExValidator;
 
 /**
  * Validate the NeTEx schema version declared by the PublicationDelivery.
  *
  * <p>Two checks, in this order. {@link #UNSUPPORTED_MAJOR_VERSION_RULE} refuses a major version above the
  * configured latest supported one; it reads nothing derived from {@link NeTExValidator.NetexVersion},
- * so adding a schema for such a version to netex-java-model does not make antu accept it.
- * {@link #UNSUPPORTED_VERSION_RULE} then requires a version netex-java-model ships a schema for.
+ * so adding a schema for such a version to netex2-java-model does not make antu accept it.
+ * {@link #UNSUPPORTED_VERSION_RULE} then requires a version netex2-java-model ships a schema for.
  *
  * <p>Only {@link #UNSUPPORTED_VERSION_RULE} reaches {@code getRules()}: the validation tree is keyed by
  * {@code rule().code()} and {@link #rule()} returns one rule.
@@ -48,7 +48,7 @@ public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
   private static final QName VERSION_ATTRIBUTE = new QName("version");
 
   /**
-   * The NeTEx schema versions a file may declare, taken from the schemas netex-java-model ships.
+   * The NeTEx schema versions a file may declare, taken from the schemas netex2-java-model ships.
    * The enum value names the schema folder rather than the version a file declares, and the two
    * differ for the oldest one - the {@code 1.04beta} schema is declared as {@code 1.04} - so only
    * the numeric part is kept.
@@ -69,7 +69,7 @@ public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
     this(latestSupportedMajorVersion, AVAILABLE_SCHEMA_VERSIONS);
   }
 
-  /** Package-private: lets a test supply a schema set netex-java-model does not ship. */
+  /** Package-private: lets a test supply a schema set netex2-java-model does not ship. */
   ValidateSupportedNetexVersion(
     int latestSupportedMajorVersion,
     Set<String> availableSchemaVersions
@@ -113,7 +113,7 @@ public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
       );
     }
 
-    // A declared version netex-java-model ships no schema for.
+    // A declared version netex2-java-model ships no schema for.
     if (!availableSchemaVersions.contains(schemaVersion.get())) {
       return List.of(
         new ValidationIssue(
