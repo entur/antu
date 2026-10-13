@@ -16,8 +16,8 @@ import org.entur.netex.validation.validator.xpath.XPathRuleValidationContext;
 import org.entur.netex.validation.validator.xpath.XPathRuleValidator;
 import org.entur.netex.validation.validator.xpath.rules.ValidateMinimumNetexVersion;
 import org.entur.netex.validation.xml.NetexXMLParser;
+import org.entur.netex2.validation.NeTExValidator.NetexVersion;
 import org.junit.jupiter.api.Test;
-import org.rutebanken.netex.validation.NeTExValidator.NetexVersion;
 
 /**
  * The rule lives in netex-validator-java, which owns its cases. Antu's part is the wiring: that the
