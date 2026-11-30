@@ -126,13 +126,12 @@ Uses Prettier for Java:
 
 ## Key Files to Review
 
-- `docs/camel-migration-learnings.md`: the transferable lessons from removing Camel, for whoever migrates
-  another service off it. Also the record of what this repo's own design doc originally got wrong about
-  library behaviour, which is the most useful caution to carry into writing the next one
-- `docs/camel-removal.md`: what the move off Camel changed, and the behaviour differences it introduced. Read its
-  *Distributed correctness* and *Shutdown* sections before changing anything under `pipeline/` or `leader/`: they
-  are the rules that keep at-least-once delivery across arbitrary pods from producing duplicate or contradictory
-  terminal statuses, and several of them were arrived at by getting it wrong first
+- `docs/camel-removal.md`: what is specific to antu after the move off Camel: where the coordination guards
+  are, the deliberate behaviour changes, the operating properties and what is still open. Read *Where the
+  guards are* before changing anything under `pipeline/` or `leader/`
+- [entur/ror-tasks#48](https://github.com/entur/ror-tasks/issues/48) (Entur internal): the RFC for migrating
+  RoR services off Camel. Its *Distributed correctness* and *Shutdown* sections are the rules that keep
+  at-least-once delivery across arbitrary pods from producing duplicate or contradictory terminal statuses
 - `pom.xml`: Dependencies and build configuration
 - `src/test/resources/application.properties`: Local config template
 - `helm/antu/values.yaml`: chart input, JVM options, HPA behaviour
@@ -171,10 +170,9 @@ Uses Prettier for Java:
 
 - Run the tests first, so a failure afterwards is attributable.
 - Prettier runs in `validate` and gates the build; let `./mvnw prettier:write` do the formatting.
-- Changing anything under `pipeline/` or `leader/`: read *Distributed correctness* in
-  `docs/camel-removal.md` first. Every step runs on an arbitrary pod against at-least-once delivery, so a
-  check followed by an act is not a guard, and a terminal status must have exactly one exit.
+- Changing anything under `pipeline/` or `leader/`: read *Where the guards are* in `docs/camel-removal.md`
+  and *Distributed correctness* in the RFC first. Every step runs on an arbitrary pod against at-least-once
+  delivery, so a check followed by an act is not a guard, and a terminal status must have exactly one exit.
 - A test for a concurrency fix has to be run against the unfixed code. Several here passed without their
-  fix until that was checked; see *Testing* in `docs/camel-migration-learnings.md` for the two shapes that
-  fail silently.
+  fix until that was checked; see *Testing* in the RFC for the shapes that fail silently.
 - Update this file when the architecture moves, and `docs/camel-removal.md` when the behaviour does.

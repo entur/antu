@@ -64,10 +64,9 @@ the following exceptions:
 # Coordination
 
 `docs/camel-removal.md` records what the move off Apache Camel changed, which behaviours were kept
-identical on purpose, and what to watch when it deploys. Its *Distributed correctness* section is the one to
-read before changing how the pipeline coordinates: with no aggregator and no leader on the critical path,
-every step runs on an arbitrary pod against at-least-once delivery, and a check followed by an act is not a
-guard.
+identical on purpose, and where the coordination guards are. Read it before changing how the pipeline
+coordinates: with no aggregator and no leader on the critical path, every step runs on an arbitrary pod
+against at-least-once delivery, and a check followed by an act is not a guard.
 
 Every step of a validation ends by putting the next job on `AntuJobQueue`, and any pod may pick it up. Two points in the
 pipeline have to wait for the whole dataset:
@@ -82,8 +81,8 @@ PubSub redelivery.
 The work that must not run on more than one pod at a time, the stop place changelog consumer, priming the stop place
 cache and deciding when the caches are refreshed, is guarded by a leader election, also a lease in Redis.
 
-`docs/camel-migration-learnings.md` is the transferable version of the same material, written for whoever
-migrates another service off Camel.
+The transferable version of this material, for whoever migrates another service off Camel, is the RFC
+[entur/ror-tasks#48](https://github.com/entur/ror-tasks/issues/48) (Entur internal).
 
 # Local environment configuration
 
