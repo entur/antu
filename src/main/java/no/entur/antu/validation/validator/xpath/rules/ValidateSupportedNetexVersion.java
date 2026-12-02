@@ -20,29 +20,30 @@ import org.rutebanken.netex.validation.NeTExValidator;
 /**
  * Validate the NeTEx schema version declared by the PublicationDelivery.
  *
- * <p>Two checks, in this order. {@link #MAJOR_VERSION_RULE} refuses a major version above the
+ * <p>Two checks, in this order. {@link #UNSUPPORTED_MAJOR_VERSION_RULE} refuses a major version above the
  * configured latest supported one; it reads nothing derived from {@link NeTExValidator.NetexVersion},
  * so adding a schema for such a version to netex-java-model does not make antu accept it.
- * {@link #RULE} then requires a version netex-java-model ships a schema for.
+ * {@link #UNSUPPORTED_VERSION_RULE} then requires a version netex-java-model ships a schema for.
  *
- * <p>Only {@link #RULE} reaches {@code getRules()}: the validation tree is keyed by
+ * <p>Only {@link #UNSUPPORTED_VERSION_RULE} reaches {@code getRules()}: the validation tree is keyed by
  * {@code rule().code()} and {@link #rule()} returns one rule.
  */
 public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
 
-  static final ValidationRule RULE = new ValidationRule(
+  static final ValidationRule UNSUPPORTED_VERSION_RULE = new ValidationRule(
     "UNSUPPORTED_NETEX_VERSION",
     "Unsupported NeTEx version",
     "NeTEx version %s is not supported. The most recent supported NeTEx version is %s",
     Severity.CRITICAL
   );
 
-  static final ValidationRule MAJOR_VERSION_RULE = new ValidationRule(
-    "UNSUPPORTED_NETEX_MAJOR_VERSION",
-    "Unsupported NeTEx major version",
-    "NeTEx version %s is not supported. The most recent supported NeTEx major version is %s",
-    Severity.CRITICAL
-  );
+  static final ValidationRule UNSUPPORTED_MAJOR_VERSION_RULE =
+    new ValidationRule(
+      "UNSUPPORTED_NETEX_MAJOR_VERSION",
+      "Unsupported NeTEx major version",
+      "NeTEx version %s is not supported. The most recent supported NeTEx major version is %s",
+      Severity.CRITICAL
+    );
 
   private static final QName VERSION_ATTRIBUTE = new QName("version");
 
@@ -104,7 +105,7 @@ public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
     ) {
       return List.of(
         new ValidationIssue(
-          MAJOR_VERSION_RULE,
+          UNSUPPORTED_MAJOR_VERSION_RULE,
           location,
           versionAttribute,
           latestSupportedMajorVersion
@@ -116,7 +117,7 @@ public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
     if (!availableSchemaVersions.contains(schemaVersion.get())) {
       return List.of(
         new ValidationIssue(
-          RULE,
+          UNSUPPORTED_VERSION_RULE,
           location,
           schemaVersion.get(),
           NeTExValidator.LATEST
@@ -154,6 +155,6 @@ public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
 
   @Override
   public ValidationRule rule() {
-    return RULE;
+    return UNSUPPORTED_VERSION_RULE;
   }
 }

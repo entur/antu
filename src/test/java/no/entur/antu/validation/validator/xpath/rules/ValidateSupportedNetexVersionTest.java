@@ -197,7 +197,7 @@ class ValidateSupportedNetexVersionTest {
     assertTrue(
       timetableValidationTree
         .getRules()
-        .contains(ValidateSupportedNetexVersion.RULE)
+        .contains(ValidateSupportedNetexVersion.UNSUPPORTED_VERSION_RULE)
     );
   }
 
