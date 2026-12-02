@@ -3,16 +3,20 @@ package no.entur.antu.validation.validator.xpath.rules;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
+import net.sf.saxon.s9api.XdmNode;
 import no.entur.antu.config.ValidationParametersConfig;
 import no.entur.antu.organisation.SimpleOrganisationAliasRepository;
 import no.entur.antu.validation.validator.xpath.EnturTimetableDataValidationTreeFactory;
 import org.entur.netex.validation.test.xpath.support.TestValidationContextBuilder;
+import org.entur.netex.validation.test.xpath.support.XPathTestSupport;
 import org.entur.netex.validation.validator.Severity;
 import org.entur.netex.validation.validator.ValidationIssue;
 import org.entur.netex.validation.validator.xpath.XPathRuleValidationContext;
 import org.entur.netex.validation.validator.xpath.XPathRuleValidator;
+import org.entur.netex.validation.xml.NetexXMLParser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -200,17 +204,38 @@ class ValidateSupportedNetexVersionTest {
    */
   @Test
   void theRuleIsRegisteredOnTheTimetableValidationTree() {
-    XPathRuleValidator timetableValidationTree = new XPathRuleValidator(
+    assertTrue(
+      timetableValidationTree()
+        .getRules()
+        .contains(ValidateSupportedNetexVersion.UNSUPPORTED_VERSION_RULE)
+    );
+  }
+
+  /**
+   * The ceiling has to fire through the tree the timetable profiles run, not only when the rule is
+   * called directly, and that is the only place the registration can be seen to not matter: the
+   * tree knows the rule as UNSUPPORTED_NETEX_VERSION, and an issue carrying the other code still
+   * has to come out. The other root rules run against the fragment too, so only the two version
+   * codes are inspected.
+   */
+  @Test
+  void aMajorVersionAboveTheLatestSupportedIsReportedThroughTheTimetableTree() {
+    List<String> versionIssueCodes = timetableValidationTree()
+      .validate(documentContextFor("2.0:NO-NeTEx-networktimetable:2.0"))
+      .stream()
+      .map(issue -> issue.rule().code())
+      .filter(code -> code.startsWith("UNSUPPORTED_NETEX"))
+      .toList();
+
+    assertEquals(List.of("UNSUPPORTED_NETEX_MAJOR_VERSION"), versionIssueCodes);
+  }
+
+  private static XPathRuleValidator timetableValidationTree() {
+    return new XPathRuleValidator(
       new EnturTimetableDataValidationTreeFactory(
         new SimpleOrganisationAliasRepository(Set.of()),
         new ValidationParametersConfig()
       )
-    );
-
-    assertTrue(
-      timetableValidationTree
-        .getRules()
-        .contains(ValidateSupportedNetexVersion.UNSUPPORTED_VERSION_RULE)
     );
   }
 
@@ -221,11 +246,39 @@ class ValidateSupportedNetexVersionTest {
   private static XPathRuleValidationContext contextFor(
     String versionAttribute
   ) {
-    return contextForFragment(
-      "<PublicationDelivery xmlns=\"http://www.netex.org.uk/netex\" version=\"%s\"></PublicationDelivery>".formatted(
-          versionAttribute
-        )
+    return contextForFragment(publicationDeliveryWithVersion(versionAttribute));
+  }
+
+  /**
+   * A rule called directly is handed the PublicationDelivery element, which is what
+   * {@code ofNetexFragment} builds. The tree is rooted at the document and selects
+   * PublicationDelivery from it, so driving the tree needs the document node instead - given the
+   * element, the root subtree selects nothing and no rule runs at all. The context is assembled
+   * here rather than through {@code TestValidationContextBuilder} because the tree selects nodes
+   * with the parser the context carries, and Saxon rejects a node built by a different one.
+   */
+  private static XPathRuleValidationContext documentContextFor(
+    String versionAttribute
+  ) {
+    NetexXMLParser netexXMLParser = new NetexXMLParser();
+    XdmNode document = netexXMLParser.parseByteArrayToXdmNode(
+      publicationDeliveryWithVersion(versionAttribute)
+        .getBytes(StandardCharsets.UTF_8)
     );
+    return new XPathRuleValidationContext(
+      document,
+      netexXMLParser,
+      TEST_CODESPACE,
+      XPathTestSupport.TEST_FILENAME
+    );
+  }
+
+  private static String publicationDeliveryWithVersion(
+    String versionAttribute
+  ) {
+    return "<PublicationDelivery xmlns=\"http://www.netex.org.uk/netex\" version=\"%s\"></PublicationDelivery>".formatted(
+        versionAttribute
+      );
   }
 
   private static XPathRuleValidationContext contextForFragment(
