@@ -148,7 +148,7 @@ public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
   private static OptionalInt majorVersion(String schemaVersion) {
     try {
       return OptionalInt.of(Integer.parseInt(schemaVersion.split("\\.")[0]));
-    } catch (NumberFormatException _) {
+    } catch (NumberFormatException e) {
       return OptionalInt.empty();
     }
   }
