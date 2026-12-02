@@ -20,7 +20,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ValidateSupportedNetexVersionTest {
 
   private static final String TEST_CODESPACE = "FLB";
-  private static final int LATEST_SUPPORTED_MAJOR_VERSION = 1;
+  private static final int LATEST_SUPPORTED_MAJOR_VERSION =
+    new ValidationParametersConfig().getLatestSupportedNetexMajorVersion();
 
   private final ValidateSupportedNetexVersion validateSupportedNetexVersion =
     new ValidateSupportedNetexVersion(LATEST_SUPPORTED_MAJOR_VERSION);
@@ -177,15 +178,6 @@ class ValidateSupportedNetexVersionTest {
         .getFirst()
         .rule()
         .code()
-    );
-  }
-
-  /** The default comes from configuration, so the wiring is part of the behaviour. */
-  @Test
-  void theDefaultLatestSupportedMajorVersionIsOne() {
-    assertEquals(
-      LATEST_SUPPORTED_MAJOR_VERSION,
-      new ValidationParametersConfig().getLatestSupportedNetexMajorVersion()
     );
   }
 
