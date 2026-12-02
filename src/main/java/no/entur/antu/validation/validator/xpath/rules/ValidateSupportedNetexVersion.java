@@ -107,7 +107,7 @@ public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
         new ValidationIssue(
           UNSUPPORTED_MAJOR_VERSION_RULE,
           location,
-          versionAttribute,
+          schemaVersion.get(),
           latestSupportedMajorVersion
         )
       );

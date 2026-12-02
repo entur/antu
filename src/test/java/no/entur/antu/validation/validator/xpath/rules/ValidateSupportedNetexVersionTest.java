@@ -83,28 +83,24 @@ class ValidateSupportedNetexVersionTest {
 
   /** A declared schema version whose major version is above the latest supported one. */
   @ParameterizedTest
-  @ValueSource(
-    strings = {
-      "2:NO-NeTEx-networktimetable:2",
-      "2.0:NO-NeTEx-networktimetable:2.0",
-      "3.1:NO-NeTEx-networktimetable:1.0",
-      "205:NO-NeTEx-networktimetable:1.5",
-    }
-  )
-  void aMajorVersionAboveTheLatestSupportedIsReported(String versionAttribute) {
-    List<ValidationIssue> issues = validate(versionAttribute);
+  @ValueSource(strings = { "2", "2.0", "3.1", "205" })
+  void aMajorVersionAboveTheLatestSupportedIsReported(String schemaVersion) {
+    List<ValidationIssue> issues = validate(
+      schemaVersion + ":NO-NeTEx-networktimetable:1.5"
+    );
 
     assertEquals(
       1,
       issues.size(),
-      "Expected exactly one issue for: " + versionAttribute
+      "Expected exactly one issue for: " + schemaVersion
     );
     ValidationIssue issue = issues.getFirst();
     assertEquals("UNSUPPORTED_NETEX_MAJOR_VERSION", issue.rule().code());
     assertEquals(Severity.CRITICAL, issue.rule().severity());
     assertTrue(
-      issue.message().contains(versionAttribute),
-      "The message should name the declared version, was: " + issue.message()
+      issue.message().startsWith("NeTEx version " + schemaVersion + " is"),
+      "The message should name the schema version, not the whole attribute, was: " +
+      issue.message()
     );
     assertTrue(
       issue
