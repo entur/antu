@@ -51,8 +51,12 @@ public class EnturTimetableDataValidationTreeFactory
       );
     rootValidationTreeBuilder().withRule(validateAllowedCodespaces);
 
-    // The declared NeTEx schema version has to be one there is a schema for
-    rootValidationTreeBuilder().withRule(new ValidateSupportedNetexVersion());
+    rootValidationTreeBuilder()
+      .withRule(
+        new ValidateSupportedNetexVersion(
+          validationParametersConfig.getLatestSupportedNetexMajorVersion()
+        )
+      );
 
     // Disabling check of duplicate ServiceJourney with different versions (slow test)
     timetableFrameValidationTreeBuilder()

@@ -11,6 +11,7 @@ import no.entur.antu.validation.validator.xpath.EnturTimetableDataValidationTree
 import org.entur.netex.validation.test.xpath.support.TestValidationContextBuilder;
 import org.entur.netex.validation.validator.Severity;
 import org.entur.netex.validation.validator.ValidationIssue;
+import org.entur.netex.validation.validator.xpath.XPathRuleValidationContext;
 import org.entur.netex.validation.validator.xpath.XPathRuleValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,9 +20,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ValidateSupportedNetexVersionTest {
 
   private static final String TEST_CODESPACE = "FLB";
+  private static final int LATEST_SUPPORTED_MAJOR_VERSION = 1;
 
   private final ValidateSupportedNetexVersion validateSupportedNetexVersion =
-    new ValidateSupportedNetexVersion();
+    new ValidateSupportedNetexVersion(LATEST_SUPPORTED_MAJOR_VERSION);
 
   /**
    * Versions netex-java-model ships a schema for, in the three-segment form the Nordic profile
@@ -42,13 +44,9 @@ class ValidateSupportedNetexVersionTest {
     );
   }
 
-  /**
-   * The ways a declared version ends up unsupported: the next NeTEx release, which is the case this
-   * rule exists for, a major version that will not exist for years, and a version number that was
-   * never published at all.
-   */
+  /** Supported major versions with no schema. Above the latest supported, the other code applies. */
   @ParameterizedTest
-  @ValueSource(strings = { "1.17", "2", "1.5" })
+  @ValueSource(strings = { "1.17", "1.5" })
   void aVersionThereIsNoSchemaForIsReported(String schemaVersion) {
     List<ValidationIssue> issues = validate(
       schemaVersion + ":NO-NeTEx-networktimetable:1.5"
@@ -65,44 +63,135 @@ class ValidateSupportedNetexVersionTest {
     );
   }
 
+  /** A declared schema version whose major version is above the latest supported one. */
+  @ParameterizedTest
+  @ValueSource(
+    strings = {
+      "2:NO-NeTEx-networktimetable:2",
+      "2.0:NO-NeTEx-networktimetable:2.0",
+      "3.1:NO-NeTEx-networktimetable:1.0",
+      "205:NO-NeTEx-networktimetable:1.5",
+    }
+  )
+  void aMajorVersionAboveTheLatestSupportedIsReported(String versionAttribute) {
+    List<ValidationIssue> issues = validate(versionAttribute);
+
+    assertEquals(
+      1,
+      issues.size(),
+      "Expected exactly one issue for: " + versionAttribute
+    );
+    ValidationIssue issue = issues.getFirst();
+    assertEquals("UNSUPPORTED_NETEX_MAJOR_VERSION", issue.rule().code());
+    assertEquals(Severity.CRITICAL, issue.rule().severity());
+    assertTrue(
+      issue.message().contains(versionAttribute),
+      "The message should name the declared version, was: " + issue.message()
+    );
+    assertTrue(
+      issue
+        .message()
+        .endsWith("major version is " + LATEST_SUPPORTED_MAJOR_VERSION),
+      "The message should name the latest supported major version, was: " +
+      issue.message()
+    );
+  }
+
+  /** A refused major version stays refused when a schema for it is available. */
+  @Test
+  void aRefusedVersionIsStillReportedWhenASchemaForItExists() {
+    ValidateSupportedNetexVersion withSchemaForNetexTwo =
+      new ValidateSupportedNetexVersion(
+        LATEST_SUPPORTED_MAJOR_VERSION,
+        Set.of("1.16", "2.0")
+      );
+
+    List<ValidationIssue> issues = withSchemaForNetexTwo.validate(
+      contextFor("2.0:NO-NeTEx-networktimetable:2.0")
+    );
+
+    assertEquals(1, issues.size());
+    assertEquals(
+      "UNSUPPORTED_NETEX_MAJOR_VERSION",
+      issues.getFirst().rule().code()
+    );
+  }
+
   /**
-   * A version attribute the NeTEx schema version cannot be read out of is left alone: the schema
-   * validation has always fallen back to the latest schema for these, and the checked-in stop place
-   * dataset is one of them. Reporting them would reject datasets that validate today.
+   * Not three colon-separated segments, so there is no schema version to read and neither check
+   * applies. Same reach as the schema selection, which cannot resolve a schema for these either.
+   * "205" is what stopdata.zip declares; "2.0" and "2.0:NO-NeTEx-stops" are major version 2 written
+   * outside the three-segment form, and are deliberately not reported.
    */
   @ParameterizedTest
   @ValueSource(
     strings = {
-      // What the checked-in stop place dataset declares.
-      "205",
-      // Names a supported schema version, but with no profile segments after it, so there is no
-      // schema version segment to read.
       "1.15",
-      "any",
       "1.15:NO-NeTEx-stops",
+      "any",
+      "NO-NeTEx-stops:1.5",
+      "205",
+      "2.0",
+      "2",
+      "2.0:NO-NeTEx-stops",
+      ":",
+      "",
     }
   )
-  void aVersionThatCannotBeReadIsLeftToTheSchemaFallback(
-    String versionAttribute
-  ) {
+  void aVersionThatCannotBeReadIsNotReported(String versionAttribute) {
     assertEquals(List.of(), validate(versionAttribute));
   }
 
   @Test
-  void aPublicationDeliveryWithNoVersionAttributeIsLeftToTheSchemaFallback() {
+  void aPublicationDeliveryWithNoVersionAttributeIsNotReported() {
     assertEquals(
       List.of(),
-      validateFragment(
-        "<PublicationDelivery xmlns=\"http://www.netex.org.uk/netex\"></PublicationDelivery>"
+      validateSupportedNetexVersion.validate(
+        contextForFragment(
+          "<PublicationDelivery xmlns=\"http://www.netex.org.uk/netex\"></PublicationDelivery>"
+        )
       )
     );
   }
 
   /**
-   * Being registered on the tree the timetable profiles validate against is what gets the rule into
-   * a report at all, and is a separate thing from the rule working. The flexible transport, Sweden
-   * and Finland profiles inherit that tree; the stop place profile has an empty one and so does not
-   * run this rule.
+   * The latest supported major version is configuration, not a constant. Raising it to 2 stops the
+   * ceiling firing for a NeTEx 2 file; the allowlist then reports it, since no 2.0 schema exists.
+   */
+  @Test
+  void theLatestSupportedMajorVersionIsConfigurable() {
+    String versionAttribute = "2.0:NO-NeTEx-networktimetable:2.0";
+
+    assertEquals(
+      "UNSUPPORTED_NETEX_MAJOR_VERSION",
+      new ValidateSupportedNetexVersion(1)
+        .validate(contextFor(versionAttribute))
+        .getFirst()
+        .rule()
+        .code()
+    );
+    assertEquals(
+      "UNSUPPORTED_NETEX_VERSION",
+      new ValidateSupportedNetexVersion(2)
+        .validate(contextFor(versionAttribute))
+        .getFirst()
+        .rule()
+        .code()
+    );
+  }
+
+  /** The default comes from configuration, so the wiring is part of the behaviour. */
+  @Test
+  void theDefaultLatestSupportedMajorVersionIsOne() {
+    assertEquals(
+      LATEST_SUPPORTED_MAJOR_VERSION,
+      new ValidationParametersConfig().getLatestSupportedNetexMajorVersion()
+    );
+  }
+
+  /**
+   * One registration carries both checks. The tree is keyed by rule().code(), so only
+   * UNSUPPORTED_NETEX_VERSION appears in getRules().
    */
   @Test
   void theRuleIsRegisteredOnTheTimetableValidationTree() {
@@ -121,19 +210,25 @@ class ValidateSupportedNetexVersionTest {
   }
 
   private List<ValidationIssue> validate(String versionAttribute) {
-    return validateFragment(
+    return validateSupportedNetexVersion.validate(contextFor(versionAttribute));
+  }
+
+  private static XPathRuleValidationContext contextFor(
+    String versionAttribute
+  ) {
+    return contextForFragment(
       "<PublicationDelivery xmlns=\"http://www.netex.org.uk/netex\" version=\"%s\"></PublicationDelivery>".formatted(
           versionAttribute
         )
     );
   }
 
-  private List<ValidationIssue> validateFragment(String netexFragment) {
-    return validateSupportedNetexVersion.validate(
-      TestValidationContextBuilder
-        .ofNetexFragment(netexFragment)
-        .withCodespace(TEST_CODESPACE)
-        .build()
-    );
+  private static XPathRuleValidationContext contextForFragment(
+    String netexFragment
+  ) {
+    return TestValidationContextBuilder
+      .ofNetexFragment(netexFragment)
+      .withCodespace(TEST_CODESPACE)
+      .build();
   }
 }

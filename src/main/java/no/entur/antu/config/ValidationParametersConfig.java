@@ -12,6 +12,9 @@ public class ValidationParametersConfig {
   private Set<NetexCodespace> additionalAllowedCodespaces;
   private Set<String> additionalAllowedOrganisations;
 
+  /** Highest NeTEx major version to accept. The Helm chart defaults this too; duplication accepted. */
+  private int latestSupportedNetexMajorVersion = 1;
+
   public Set<NetexCodespace> getAdditionalAllowedCodespaces() {
     return additionalAllowedCodespaces;
   }
@@ -30,5 +33,15 @@ public class ValidationParametersConfig {
     Set<String> additionalAllowedOrganisations
   ) {
     this.additionalAllowedOrganisations = additionalAllowedOrganisations;
+  }
+
+  public int getLatestSupportedNetexMajorVersion() {
+    return latestSupportedNetexMajorVersion;
+  }
+
+  public void setLatestSupportedNetexMajorVersion(
+    int latestSupportedNetexMajorVersion
+  ) {
+    this.latestSupportedNetexMajorVersion = latestSupportedNetexMajorVersion;
   }
 }
