@@ -144,10 +144,14 @@ public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
     return segments.length == 3 ? Optional.of(segments[0]) : Optional.empty();
   }
 
-  /** The major version of a declared schema version: 1 for {@code "1.16.1"}, 2 for {@code "2.0"}. */
+  /**
+   * The major version of a declared schema version: 1 for {@code "1.16.1"}, 2 for {@code "2.0"}.
+   * The limit keeps the leading empty string, which {@code split} would otherwise drop, leaving an
+   * empty array for {@code "."}.
+   */
   private static OptionalInt majorVersion(String schemaVersion) {
     try {
-      return OptionalInt.of(Integer.parseInt(schemaVersion.split("\\.")[0]));
+      return OptionalInt.of(Integer.parseInt(schemaVersion.split("\\.", 2)[0]));
     } catch (NumberFormatException e) {
       return OptionalInt.empty();
     }

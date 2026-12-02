@@ -64,6 +64,23 @@ class ValidateSupportedNetexVersionTest {
     );
   }
 
+  /**
+   * Three segments, but no readable major version in the first one, so only the schema check
+   * applies. {@code "."} and {@code ".."} split to an empty array, which must not reach an index.
+   */
+  @ParameterizedTest
+  @ValueSource(strings = { ".", "..", "any", "" })
+  void aSchemaVersionWithNoReadableMajorVersionIsReported(
+    String schemaVersion
+  ) {
+    List<ValidationIssue> issues = validate(
+      schemaVersion + ":NO-NeTEx-networktimetable:1.5"
+    );
+
+    assertEquals(1, issues.size());
+    assertEquals("UNSUPPORTED_NETEX_VERSION", issues.getFirst().rule().code());
+  }
+
   /** A declared schema version whose major version is above the latest supported one. */
   @ParameterizedTest
   @ValueSource(
