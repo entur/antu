@@ -122,6 +122,20 @@ resource "google_redis_instance" "antu-redis" {
     maxmemory-policy = "allkeys-lru"
     activedefrag     = "yes"
   }
+  # Hours are UTC. Maintenance fails STANDARD_HA over to the replica and drops client connections, so a validation in
+  # flight can fail. 03:00 UTC is well clear of the nightly batch (23:00-00:30 UTC), the stop place refresh
+  # at 01:00 Oslo time and the daytime imports. It falls on a weekday so the team sees any fallout the same morning.
+  maintenance_policy {
+    weekly_maintenance_window {
+      day = "TUESDAY"
+      start_time {
+        hours   = 3
+        minutes = 0
+        seconds = 0
+        nanos   = 0
+      }
+    }
+  }
   timeouts {
     update = "25m"
   }
