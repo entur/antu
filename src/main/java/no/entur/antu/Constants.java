@@ -70,7 +70,6 @@ public final class Constants {
     "RutebankenFileHandle";
 
   public static final String VALIDATION_CLIENT_MARDUK = "Marduk";
-  public static final String VALIDATION_CLIENT_KAKKA = "Kakka";
 
   public static final String VALIDATION_REPORT_PREFIX = "/validation-report-";
   public static final String VALIDATION_REPORT_SUFFIX = ".json";

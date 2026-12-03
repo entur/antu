@@ -37,12 +37,7 @@ public enum ValidationProfile {
   /**
    * Profile for validating swedish timetable data.
    */
-  TIMETABLE_FINLAND("TimetableFinland"),
-
-  /**
-   * Profile for stop dataset.
-   */
-  STOP("Stop");
+  TIMETABLE_FINLAND("TimetableFinland");
 
   private final String id;
 
