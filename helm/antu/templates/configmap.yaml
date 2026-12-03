@@ -185,6 +185,8 @@ data:
     antu.validation.additional-allowed-organisations[{{ $index }}]={{ $org }}
     {{- end }}
 
+    antu.validation.latest-supported-netex-major-version={{ .Values.antu.validation.latestSupportedNetexMajorVersion | default 1 }}
+
     # ----------------------------------------------------------------------------------------------
     # KEPT FOR THE CAMEL-REMOVAL RELEASE ONLY. Delete this whole block in the follow-up release,
     # together with rbac.yaml, the kubernetes and stopPlaceCacheRefreshQuartzTrigger values, and the two

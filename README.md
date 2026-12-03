@@ -193,6 +193,7 @@ authoritative source is the validator wiring in `config/TimetableDataValidatorCo
 | CODESPACE | Codespace %s is not in the list of valid codespaces for this data space. Valid codespaces are %s |
 | VERSION_NON_NUMERIC | Non-numeric NeTEx version |
 | UNSUPPORTED_NETEX_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx version is %s |
+| UNSUPPORTED_NETEX_MAJOR_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx major version is %s |
 | DEPRECATED_DATED_SERVICE_JOURNEY_REF | DatedServiceJourney uses deprecated DatedServiceJourneyRef element. Use replacedJourneys/DatedVehicleJourneyRef instead |
 | INVALID_TRANSPORT_MODE | Invalid transport mode |
 | TIMETABLED_PASSING_TIME_INCONSISTENT_TIME | ServiceJourney has inconsistent TimetabledPassingTime |
@@ -253,6 +254,7 @@ Three interchange validators are behind feature flags and are **off unless the e
 | CODESPACE | Codespace %s is not in the list of valid codespaces for this data space. Valid codespaces are %s |
 | VERSION_NON_NUMERIC | Non-numeric NeTEx version |
 | UNSUPPORTED_NETEX_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx version is %s |
+| UNSUPPORTED_NETEX_MAJOR_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx major version is %s |
 | INVALID_FLEXIBLE_AREA | Invalid flexible area |
 
 ## Profile `TimetableFlexibleTransportMerging`
