@@ -31,17 +31,15 @@ class ValidateSupportedNetexVersionTest {
     new ValidateSupportedNetexVersion(LATEST_SUPPORTED_MAJOR_VERSION);
 
   /**
-   * Versions netex-java-model ships a schema for, in the three-segment form the Nordic profile
-   * declares them in. Two are worth naming: {@code 1.04} is what a file declares for the schema the
-   * enum calls {@code 1.04beta}, which is why only the numeric part of the enum name is compared,
-   * and {@code 1.16.1} is a schema that exists even though {@code NetexSchemaRepository} has no case
-   * selecting it - a file declaring it falls back to the latest schema, which is that same one, so
-   * there is nothing to report. Patch versions have never been advertised as schema versions a
-   * dataset may declare, so neither is expected in the wild; the point is that the rule reports on
-   * the schemas that exist, not on a list maintained here.
+   * Versions netex2-java-model ships a schema for, in the three-segment form the Nordic profile
+   * declares them in, under the default major version ceiling. {@code 1.04} is worth naming: it is
+   * what a file declares for the schema the enum calls {@code 1.04beta}, which is why only the
+   * numeric part of the enum name is compared. The point is that the rule reports on the schemas
+   * that exist, not on a list maintained here. The 2.0 schema is covered by
+   * {@link #theLatestSupportedMajorVersionIsConfigurable()}, since the default ceiling refuses it.
    */
   @ParameterizedTest
-  @ValueSource(strings = { "1.04", "1.08", "1.13", "1.15", "1.16", "1.16.1" })
+  @ValueSource(strings = { "1.04", "1.08", "1.13", "1.15", "1.16" })
   void aVersionThereIsASchemaForIsAccepted(String schemaVersion) {
     assertEquals(
       List.of(),
@@ -174,24 +172,29 @@ class ValidateSupportedNetexVersionTest {
 
   /**
    * The latest supported major version is configuration, not a constant. Raising it to 2 stops the
-   * ceiling firing for a NeTEx 2 file; the allowlist then reports it, since no 2.0 schema exists.
+   * ceiling firing for a NeTEx 2 file: 2.0 then passes, since netex2-java-model ships a 2.0 schema,
+   * and 2.1 is reported by the allowlist, since it does not ship one for that.
    */
   @Test
   void theLatestSupportedMajorVersionIsConfigurable() {
-    String versionAttribute = "2.0:NO-NeTEx-networktimetable:2.0";
+    String netexTwoZero = "2.0:NO-NeTEx-networktimetable:2.0";
 
     assertEquals(
       "UNSUPPORTED_NETEX_MAJOR_VERSION",
       new ValidateSupportedNetexVersion(1)
-        .validate(contextFor(versionAttribute))
+        .validate(contextFor(netexTwoZero))
         .getFirst()
         .rule()
         .code()
     );
     assertEquals(
+      List.of(),
+      new ValidateSupportedNetexVersion(2).validate(contextFor(netexTwoZero))
+    );
+    assertEquals(
       "UNSUPPORTED_NETEX_VERSION",
       new ValidateSupportedNetexVersion(2)
-        .validate(contextFor(versionAttribute))
+        .validate(contextFor("2.1:NO-NeTEx-networktimetable:2.0"))
         .getFirst()
         .rule()
         .code()
