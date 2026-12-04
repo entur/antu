@@ -192,6 +192,15 @@ authoritative source is the validator wiring in `config/TimetableDataValidatorCo
 | NETEX_ID_10 | Duplicate element identifiers across common files |
 | CODESPACE | Codespace %s is not in the list of valid codespaces for this data space. Valid codespaces are %s |
 | VERSION_NON_NUMERIC | Non-numeric NeTEx version |
+| NETEX_2_COMPATIBILITY_1 | NeTEx 2 compatibility - Order attribute lower than 1 |
+| NETEX_2_COMPATIBILITY_2 | NeTEx 2 compatibility - Duplicate id and version in ordered elements |
+| NETEX_2_COMPATIBILITY_3 | NeTEx 2 compatibility - publication attribute |
+| NETEX_2_COMPATIBILITY_4 | NeTEx 2 compatibility - DataSource reference outside the file |
+| NETEX_2_COMPATIBILITY_5 | NeTEx 2 compatibility - Unresolvable dataSourceRef attribute |
+| NETEX_2_COMPATIBILITY_6 | NeTEx 2 compatibility - TrainElement in vehicles |
+| NETEX_2_COMPATIBILITY_7 | NeTEx 2 compatibility - EuroClass position in VehicleType |
+| NETEX_2_COMPATIBILITY_8 | NeTEx 2 compatibility - PassengerCapacity without id or version |
+| NETEX_2_COMPATIBILITY_9 | NeTEx 2 compatibility - Duplicate OperatingDay date |
 | UNSUPPORTED_NETEX_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx version is %s |
 | UNSUPPORTED_NETEX_MAJOR_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx major version is %s |
 | DEPRECATED_DATED_SERVICE_JOURNEY_REF | DatedServiceJourney uses deprecated DatedServiceJourneyRef element. Use replacedJourneys/DatedVehicleJourneyRef instead |
@@ -253,6 +262,15 @@ Three interchange validators are behind feature flags and are **off unless the e
 | NETEX_ID_10 | Duplicate element identifiers across common files |
 | CODESPACE | Codespace %s is not in the list of valid codespaces for this data space. Valid codespaces are %s |
 | VERSION_NON_NUMERIC | Non-numeric NeTEx version |
+| NETEX_2_COMPATIBILITY_1 | NeTEx 2 compatibility - Order attribute lower than 1 |
+| NETEX_2_COMPATIBILITY_2 | NeTEx 2 compatibility - Duplicate id and version in ordered elements |
+| NETEX_2_COMPATIBILITY_3 | NeTEx 2 compatibility - publication attribute |
+| NETEX_2_COMPATIBILITY_4 | NeTEx 2 compatibility - DataSource reference outside the file |
+| NETEX_2_COMPATIBILITY_5 | NeTEx 2 compatibility - Unresolvable dataSourceRef attribute |
+| NETEX_2_COMPATIBILITY_6 | NeTEx 2 compatibility - TrainElement in vehicles |
+| NETEX_2_COMPATIBILITY_7 | NeTEx 2 compatibility - EuroClass position in VehicleType |
+| NETEX_2_COMPATIBILITY_8 | NeTEx 2 compatibility - PassengerCapacity without id or version |
+| NETEX_2_COMPATIBILITY_9 | NeTEx 2 compatibility - Duplicate OperatingDay date |
 | UNSUPPORTED_NETEX_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx version is %s |
 | UNSUPPORTED_NETEX_MAJOR_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx major version is %s |
 | INVALID_FLEXIBLE_AREA | Invalid flexible area |
