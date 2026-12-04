@@ -1,8 +1,6 @@
 package no.entur.antu.pipeline;
 
-import static no.entur.antu.Constants.VALIDATION_CLIENT_KAKKA;
 import static no.entur.antu.Constants.VALIDATION_CLIENT_MARDUK;
-import static no.entur.antu.validation.ValidationProfile.STOP;
 import static no.entur.antu.validation.ValidationProfile.TIMETABLE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -24,7 +22,6 @@ class DatasetValidationTest extends AntuPipelineTestBase {
 
   private static final String CODESPACE_FLB = "flb";
   private static final String CODESPACE_AVI = "avi";
-  private static final String CODESPACE_NSR = "nsr";
 
   private static final String DUPLICATED_ID_RULE =
     "NeTEx ID duplicated across files";
@@ -60,36 +57,6 @@ class DatasetValidationTest extends AntuPipelineTestBase {
       statusNotifier.statuses()
     );
     assertTrue(publishedReport(context).hasError());
-  }
-
-  @Test
-  void stopPlaceDatasetIsValidated() throws Exception {
-    ValidationContext context = validationInitializer.initValidation(
-      ValidationContext
-        .builder()
-        .referential(CODESPACE_NSR)
-        .datasetFileHandle(uploadTestDataset(CODESPACE_NSR, "stopdata.zip"))
-        .validationStage(VALIDATION_STAGE_PREVALIDATION)
-        .validationClient(VALIDATION_CLIENT_KAKKA)
-        .validationProfile(STOP.id())
-        .build()
-    );
-
-    assertEquals(
-      List.of(ValidationStatus.STARTED, ValidationStatus.FAILED),
-      statusNotifier.statuses()
-    );
-    assertTrue(publishedReport(context).hasError());
-    assertTrue(
-      statusNotifier
-        .notifications()
-        .stream()
-        .allMatch(notification ->
-          VALIDATION_CLIENT_KAKKA.equals(
-            notification.context().validationClient()
-          )
-        )
-    );
   }
 
   @Test

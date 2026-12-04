@@ -172,8 +172,8 @@ The Kubernetes configmap helm/antu/templates/configmap.yaml can also be used as 
 # Antu rule set
 
 Which rules run depends on the validation profile the request asks for. This list is maintained by hand; the
-authoritative source is the validator wiring in `config/TimetableDataValidatorConfig.java`,
-`config/StopPlaceDataValidatorConfig.java` and `config/flex/`. Add a validator, add its codes here.
+authoritative source is the validator wiring in `config/TimetableDataValidatorConfig.java` and
+`config/flex/`. Add a validator, add its codes here.
 
 ## Profile `Timetable`
 
@@ -262,20 +262,4 @@ Three interchange validators are behind feature flags and are **off unless the e
 | Rule code | Description |
 |---|---|
 | NETEX_ID_1 | Duplicate element identifiers across files |
-| NETEX_ID_10 | Duplicate element identifiers across common files |
-
-## Profile `Stop`
-
-| Rule code | Description |
-|---|---|
-| NETEX_ID_1 | Duplicate element identifiers across files |
-| NETEX_ID_2 | Invalid id structure on element |
-| NETEX_ID_3 | Invalid structure on id %s. Expected %s |
-| NETEX_ID_4 | Use of unapproved codespace. Approved codespaces are %s |
-| NETEX_ID_4W | Use of unapproved codespace. Approved codespaces are %s |
-| NETEX_ID_5 | Unresolved reference to external reference data |
-| NETEX_ID_6 | Reference to %s is not allowed from element %s. Generally an element named XXXXRef may only reference elements of type XXXX |
-| NETEX_ID_7 | Invalid id structure on element |
-| NETEX_ID_8 | Missing version attribute on elements with id attribute |
-| NETEX_ID_9 | Missing version attribute on reference to local elements |
 | NETEX_ID_10 | Duplicate element identifiers across common files |

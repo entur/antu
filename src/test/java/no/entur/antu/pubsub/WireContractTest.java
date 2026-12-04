@@ -101,10 +101,7 @@ class WireContractTest {
    */
   @Test
   void validationClientNames() {
-    assertAll(
-      () -> assertEquals("Marduk", Constants.VALIDATION_CLIENT_MARDUK),
-      () -> assertEquals("Kakka", Constants.VALIDATION_CLIENT_KAKKA)
-    );
+    assertEquals("Marduk", Constants.VALIDATION_CLIENT_MARDUK);
   }
 
   /**

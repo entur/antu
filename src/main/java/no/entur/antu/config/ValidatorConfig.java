@@ -178,9 +178,6 @@ public class ValidatorConfig {
     @Qualifier(
       "finlandTimetableDataValidatorsRunner"
     ) NetexValidatorsRunner timetableFinlandDataValidatorsRunner,
-    @Qualifier(
-      "stopPlaceDataValidatorsRunner"
-    ) NetexValidatorsRunner stopDataValidatorsRunner,
     @Value(
       "${antu.netex.validation.schema.skip:false}"
     ) boolean skipSchemaValidation,
@@ -202,9 +199,7 @@ public class ValidatorConfig {
         TIMETABLE_SWEDEN,
         timetableSwedenDataValidatorsRunner,
         TIMETABLE_FINLAND,
-        timetableFinlandDataValidatorsRunner,
-        STOP,
-        stopDataValidatorsRunner
+        timetableFinlandDataValidatorsRunner
       ),
       validationStateRepository,
       skipSchemaValidation,
