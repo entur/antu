@@ -82,6 +82,17 @@ jobs:
     with:
       build_artifact_name: artifact
       build_artifact_path: target
+  docker-scan:
+    needs: [docker-build]
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      security-events: write
+      actions: read
+    uses: entur/gha-security/.github/workflows/docker-scan.yml@v2
+    with:
+      image_artifact: ${{ needs.docker-build.outputs.image_artifact }}
   docker-push:
     needs: [docker-build, docker-smoke]
     uses: entur/gha-docker/.github/workflows/push.yml@v1.13.0
