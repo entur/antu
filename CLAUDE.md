@@ -55,10 +55,11 @@ Antu supports multiple validation profiles with different rule sets:
 2. **TimetableFlexibleTransport**: flexible transport services
 3. **ImportTimetableFlexibleTransport**: import variant of flexible transport
 4. **TimetableFlexibleTransportMerging**: merging validation
-5. **Stop**: stop place data
+5. **TimetableSweden**: Swedish timetable data
+6. **TimetableFinland**: Finnish timetable data
 
 `README.md` lists the rule codes per profile. Which validators a profile runs is wired in
-`config/TimetableDataValidatorConfig.java`, `config/StopPlaceDataValidatorConfig.java` and `config/flex/`,
+`config/TimetableDataValidatorConfig.java`, `sweden/config/`, `finland/config/` and `config/flex/`,
 and a few interchange validators are behind feature flags that default to off.
 
 ## Common Tasks

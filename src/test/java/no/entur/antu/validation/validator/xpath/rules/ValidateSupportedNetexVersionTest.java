@@ -138,8 +138,8 @@ class ValidateSupportedNetexVersionTest {
   /**
    * Not three colon-separated segments, so there is no schema version to read and neither check
    * applies. Same reach as the schema selection, which cannot resolve a schema for these either.
-   * "205" is what stopdata.zip declares; "2.0" and "2.0:NO-NeTEx-stops" are major version 2 written
-   * outside the three-segment form, and are deliberately not reported.
+   * "2.0", "2" and "2.0:NO-NeTEx-stops" are major version 2 written outside the three-segment form,
+   * and are deliberately not reported.
    */
   @ParameterizedTest
   @ValueSource(
