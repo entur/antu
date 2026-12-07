@@ -8,9 +8,9 @@ import no.entur.antu.validation.validator.organisation.OrganisationAliasReposito
 import no.entur.antu.validation.validator.xpath.rules.ValidateAllowedCodespaces;
 import no.entur.antu.validation.validator.xpath.rules.ValidateAuthorityRef;
 import no.entur.antu.validation.validator.xpath.rules.ValidateNSRCodespace;
-import no.entur.antu.validation.validator.xpath.rules.ValidateSupportedNetexVersion;
 import org.entur.netex.validation.validator.Severity;
 import org.entur.netex.validation.validator.xpath.rules.ValidateNotExist;
+import org.entur.netex.validation.validator.xpath.rules.ValidateSupportedNetexVersion;
 import org.entur.netex.validation.validator.xpath.tree.DefaultTimetableFrameValidationTreeFactory;
 import org.entur.netex.validation.validator.xpath.tree.PublicationDeliveryValidationTreeFactory;
 import org.entur.netex.validation.validator.xpath.tree.ValidationTreeBuilder;
