@@ -12,15 +12,15 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-java@v6.3.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: liberica
-          java-version: 25.0.5.1
+          java-version: 25
       - name: Cache Maven dependencies
-        uses: actions/cache@v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
@@ -30,10 +30,11 @@ jobs:
             ${{ runner.os }}-
       - name: Run maven build
         run: ./mvnw verify -PprettierCheck -Dprettier.nodePath=node -Dprettier.npmPath=npm
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: target/*-SNAPSHOT.jar
       - name: Sonar Scan
+        if: github.actor != 'dependabot[bot]'
         env:
           SONAR_TOKEN: ${{ secrets.ENTUR_SONAR_PASSWORD }}
           SONAR_PROJECT_NAME: ${{ github.event.repository.name }}
@@ -57,8 +58,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/download-artifact@v8.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: artifact
           path: target
@@ -78,31 +79,31 @@ jobs:
   docker-build:
     if: github.repository_owner == 'entur' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [maven-verify]
-    uses: entur/gha-docker/.github/workflows/build.yml@v1.14.0
+    uses: entur/gha-docker/.github/workflows/build.yml@v1
     with:
       build_artifact_name: artifact
       build_artifact_path: target
   docker-push:
     needs: [docker-build, docker-smoke]
-    uses: entur/gha-docker/.github/workflows/push.yml@v1.14.0
+    uses: entur/gha-docker/.github/workflows/push.yml@v1
 
   helm-lint:
     strategy:
       matrix:
         environment: [ dev, tst, prd ]
-    uses: entur/gha-helm/.github/workflows/lint.yml@v2.1.0
+    uses: entur/gha-helm/.github/workflows/lint.yml@v2
     with:
       environment: ${{ matrix.environment }}
       chart: helm/antu
 
   terraform-lint:
-    uses: entur/gha-terraform/.github/workflows/lint.yml@v3.0.0
+    uses: entur/gha-terraform/.github/workflows/lint.yml@v3
 
   tf-plan-dev:
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     needs: [ terraform-lint, docker-push ]
     name: Terraform Plan DEV
-    uses: entur/gha-terraform/.github/workflows/plan.yml@v3.0.0
+    uses: entur/gha-terraform/.github/workflows/plan.yml@v3
     with:
       environment: dev
 
@@ -121,7 +122,7 @@ jobs:
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.tf-plan-dev.outputs.has_changes == 'true' }}
     needs: [ tf-plan-dev, tf-approval-dev ]
     name: Terraform Apply DEV
-    uses: entur/gha-terraform/.github/workflows/apply.yml@v3.0.0
+    uses: entur/gha-terraform/.github/workflows/apply.yml@v3
     with:
       environment: dev
       has_changes: ${{ needs.tf-plan-dev.outputs.has_changes }}
@@ -129,7 +130,7 @@ jobs:
   deploy-dev:
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && github.ref == 'refs/heads/main' }}
     needs: [ helm-lint, tf-plan-dev, tf-apply-dev, docker-push ]
-    uses: entur/gha-helm/.github/workflows/deploy.yml@v2.1.0
+    uses: entur/gha-helm/.github/workflows/deploy.yml@v2
     with:
       environment: dev
       image: ${{ needs.docker-push.outputs.image_name }}:${{ needs.docker-push.outputs.image_tag}}
@@ -154,7 +155,7 @@ jobs:
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     needs: [ terraform-lint, approval-tst ]
     name: Terraform Plan TST
-    uses: entur/gha-terraform/.github/workflows/plan.yml@v3.0.0
+    uses: entur/gha-terraform/.github/workflows/plan.yml@v3
     with:
       environment: tst
 
@@ -173,7 +174,7 @@ jobs:
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.tf-plan-tst.outputs.has_changes == 'true' }}
     needs: [ tf-plan-tst, tf-approval-tst ]
     name: Terraform Apply TST
-    uses: entur/gha-terraform/.github/workflows/apply.yml@v3.0.0
+    uses: entur/gha-terraform/.github/workflows/apply.yml@v3
     with:
       environment: tst
       has_changes: ${{ needs.tf-plan-tst.outputs.has_changes }}
@@ -182,7 +183,7 @@ jobs:
   deploy-tst:
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && github.ref == 'refs/heads/main' }}
     needs: [ approval-tst, tf-plan-tst, tf-apply-tst, docker-push ]
-    uses: entur/gha-helm/.github/workflows/deploy.yml@v2.1.0
+    uses: entur/gha-helm/.github/workflows/deploy.yml@v2
     with:
       environment: tst
       image: ${{ needs.docker-push.outputs.image_name }}:${{ needs.docker-push.outputs.image_tag}}
@@ -207,7 +208,7 @@ jobs:
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     needs: [ terraform-lint, approval-prd ]
     name: Terraform Plan PRD
-    uses: entur/gha-terraform/.github/workflows/plan.yml@v3.0.0
+    uses: entur/gha-terraform/.github/workflows/plan.yml@v3
     with:
       environment: prd
 
@@ -226,7 +227,7 @@ jobs:
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.tf-plan-prd.outputs.has_changes == 'true' }}
     needs: [ tf-plan-prd, tf-approval-prd ]
     name: Terraform Apply PRD
-    uses: entur/gha-terraform/.github/workflows/apply.yml@v3.0.0
+    uses: entur/gha-terraform/.github/workflows/apply.yml@v3
     with:
       environment: prd
       has_changes: ${{ needs.tf-plan-prd.outputs.has_changes }}
@@ -235,7 +236,7 @@ jobs:
   deploy-prd:
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && github.ref == 'refs/heads/main' }}
     needs: [ approval-prd, tf-plan-prd, tf-apply-prd, docker-push ]
-    uses: entur/gha-helm/.github/workflows/deploy.yml@v2.1.0
+    uses: entur/gha-helm/.github/workflows/deploy.yml@v2
     with:
       environment: prd
       image: ${{ needs.docker-push.outputs.image_name }}:${{ needs.docker-push.outputs.image_tag}}
