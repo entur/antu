@@ -19,6 +19,10 @@ import org.junit.jupiter.api.Test;
 /**
  * Validates the reference datasets from start to finish and checks what the validation client is
  * told and what ends up in the published report.
+ *
+ * <p>The AVI datasets are excerpts of a real export: the two line files are untouched, and the common
+ * file keeps only what they refer to. The full common file took ten seconds to schema validate; it is
+ * at {@code git show 0df3e796:src/test/resources/rb_avi-aggregated-netex.zip}.
  */
 class DatasetValidationTest extends AntuPipelineTestBase {
 

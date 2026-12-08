@@ -10,6 +10,12 @@ import no.entur.antu.job.ValidationStatus;
 import org.entur.netex.validation.validator.ValidationReport;
 import org.junit.jupiter.api.Test;
 
+/**
+ * {@code varmland.zip} is an excerpt of a real export: the line file is untouched, and the two common
+ * files keep what the line refers to plus one unreferenced item of every kind (a rail station, a
+ * notice, a service link without projections...). The full export took most of a minute to schema
+ * validate; it is at {@code git show 0df3e796:src/test/resources/varmland.zip}.
+ */
 class SwedenDatasetValidationTest extends AntuPipelineTestBase {
 
   private static final String CODESPACE_SAM = "SAM";
