@@ -9,6 +9,7 @@ import no.entur.antu.validation.validator.xpath.rules.ValidateAllowedCodespaces;
 import no.entur.antu.validation.validator.xpath.rules.ValidateAuthorityRef;
 import no.entur.antu.validation.validator.xpath.rules.ValidateNSRCodespace;
 import org.entur.netex.validation.validator.Severity;
+import org.entur.netex.validation.validator.xpath.rules.ValidateMinimumNetexVersion;
 import org.entur.netex.validation.validator.xpath.rules.ValidateNotExist;
 import org.entur.netex.validation.validator.xpath.rules.ValidateSupportedNetexVersion;
 import org.entur.netex.validation.validator.xpath.tree.DefaultTimetableFrameValidationTreeFactory;
@@ -55,6 +56,14 @@ public class EnturTimetableDataValidationTreeFactory
       .withRule(
         new ValidateSupportedNetexVersion(
           validationParametersConfig.getLatestSupportedNetexMajorVersion()
+        )
+      );
+
+    // Warn about a NeTEx version older than the configured minimum. The file is still validated.
+    rootValidationTreeBuilder()
+      .withRule(
+        new ValidateMinimumNetexVersion(
+          validationParametersConfig.getMinimumNetexVersion()
         )
       );
 
