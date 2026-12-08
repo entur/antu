@@ -141,6 +141,9 @@ jobs:
   deploy-dev:
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && github.ref == 'refs/heads/main' }}
     needs: [ helm-lint, tf-plan-dev, tf-apply-dev, docker-push ]
+    concurrency:
+      group: helm-deploy-dev
+      cancel-in-progress: false
     uses: entur/gha-helm/.github/workflows/deploy.yml@v2
     with:
       environment: dev
@@ -194,6 +197,9 @@ jobs:
   deploy-tst:
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && github.ref == 'refs/heads/main' }}
     needs: [ approval-tst, tf-plan-tst, tf-apply-tst, docker-push ]
+    concurrency:
+      group: helm-deploy-tst
+      cancel-in-progress: false
     uses: entur/gha-helm/.github/workflows/deploy.yml@v2
     with:
       environment: tst
@@ -247,6 +253,9 @@ jobs:
   deploy-prd:
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && github.ref == 'refs/heads/main' }}
     needs: [ approval-prd, tf-plan-prd, tf-apply-prd, docker-push ]
+    concurrency:
+      group: helm-deploy-prd
+      cancel-in-progress: false
     uses: entur/gha-helm/.github/workflows/deploy.yml@v2
     with:
       environment: prd
