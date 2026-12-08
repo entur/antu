@@ -28,6 +28,7 @@ import no.entur.antu.validation.validator.interchange.duplicate.DuplicateInterch
 import no.entur.antu.validation.validator.interchange.mandatoryfields.MandatoryFieldsValidator;
 import no.entur.antu.validation.validator.interchange.stoppoints.StopPointsInVehicleJourneyValidator;
 import no.entur.antu.validation.validator.journeypattern.stoppoint.distance.UnexpectedDistanceBetweenStopPointsValidator;
+import no.entur.antu.validation.validator.journeypattern.stoppoint.duplicateids.DuplicateStopPointInJourneyPatternIdsValidator;
 import no.entur.antu.validation.validator.journeypattern.stoppoint.identicalstoppoints.IdenticalStopPointsValidator;
 import no.entur.antu.validation.validator.journeypattern.stoppoint.samequayref.SameQuayRefValidator;
 import no.entur.antu.validation.validator.journeypattern.stoppoint.samestoppoints.SameStopPointsValidator;
@@ -130,6 +131,7 @@ public class TimetableDataFinlandValidatorConfig {
     List<JAXBValidator> jaxbValidators = List.of(
       new MismatchedTransportModeSubModeValidator(),
       new UnexpectedDistanceBetweenStopPointsValidator(),
+      new DuplicateStopPointInJourneyPatternIdsValidator(),
       new IdenticalStopPointsValidator(),
       new SameQuayRefValidator(),
       new SameStopPointsValidator(),
