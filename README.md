@@ -203,6 +203,7 @@ authoritative source is the validator wiring in `config/TimetableDataValidatorCo
 | NETEX_2_COMPATIBILITY_9 | NeTEx 2 compatibility - Duplicate OperatingDay date |
 | UNSUPPORTED_NETEX_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx version is %s |
 | UNSUPPORTED_NETEX_MAJOR_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx major version is %s |
+| OUTDATED_NETEX_VERSION | NeTEx version %s is older than the minimum version %s (warning: the file is still validated) |
 | DEPRECATED_DATED_SERVICE_JOURNEY_REF | DatedServiceJourney uses deprecated DatedServiceJourneyRef element. Use replacedJourneys/DatedVehicleJourneyRef instead |
 | INVALID_TRANSPORT_MODE | Invalid transport mode |
 | TIMETABLED_PASSING_TIME_INCONSISTENT_TIME | ServiceJourney has inconsistent TimetabledPassingTime |
@@ -273,6 +274,7 @@ Three interchange validators are behind feature flags and are **off unless the e
 | NETEX_2_COMPATIBILITY_9 | NeTEx 2 compatibility - Duplicate OperatingDay date |
 | UNSUPPORTED_NETEX_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx version is %s |
 | UNSUPPORTED_NETEX_MAJOR_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx major version is %s |
+| OUTDATED_NETEX_VERSION | NeTEx version %s is older than the minimum version %s (warning: the file is still validated) |
 | INVALID_FLEXIBLE_AREA | Invalid flexible area |
 
 ## Profile `TimetableFlexibleTransportMerging`

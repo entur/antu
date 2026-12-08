@@ -38,6 +38,7 @@ common:
 antu:
   validation:
     latestSupportedNetexMajorVersion: 1
+    minimumNetexVersion: v1_16
     additionalAllowedCodespaces:
       - xmlns: NSR
         xmlnsUrl: http://www.rutebanken.org/ns/nsr
