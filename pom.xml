@@ -23,7 +23,7 @@
         <developerConnection>scm:git:ssh://git@github.com:entur/antu.git</developerConnection>
     </scm>
     <properties>
-        <entur.helpers.version>7.4.0</entur.helpers.version>
+        <entur.helpers.version>7.5.0</entur.helpers.version>
         <spring-cloud-gcp-dependencies.version>8.3.1</spring-cloud-gcp-dependencies.version>
         <netex-validator-java.version>13.0.0</netex-validator-java.version>
         <netex-parser-java.version>5.0.7</netex-parser-java.version>
