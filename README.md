@@ -208,7 +208,7 @@ authoritative source is the validator wiring in `config/TimetableDataValidatorCo
 | INVALID_TRANSPORT_MODE | Invalid transport mode |
 | TIMETABLED_PASSING_TIME_INCONSISTENT_TIME | ServiceJourney has inconsistent TimetabledPassingTime |
 | TIMETABLED_PASSING_TIME_INCOMPLETE_TIME | ServiceJourney has incomplete TimetabledPassingTime |
-| TIMETABLED_PASSING_TIME_NON_INCREASING_TIME | ServiceJourney has non-increasing TimetabledPassingTime |
+| TIMETABLED_PASSING_TIME_NON_INCREASING_TIME | ServiceJourney has decreasing TimetabledPassingTime |
 | HIGH_SPEED | ServiceJourney has too high speed |
 | WARNING_SPEED | ServiceJourney has high speed |
 | LOW_SPEED | ServiceJourney has low speed |

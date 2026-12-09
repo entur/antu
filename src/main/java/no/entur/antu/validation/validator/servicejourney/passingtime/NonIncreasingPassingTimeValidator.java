@@ -22,8 +22,8 @@ public class NonIncreasingPassingTimeValidator implements JAXBValidator {
 
   static final ValidationRule RULE_NON_INCREASING_TIME = new ValidationRule(
     "TIMETABLED_PASSING_TIME_NON_INCREASING_TIME",
-    "ServiceJourney has non-increasing TimetabledPassingTime",
-    "ServiceJourney has non-increasing TimetabledPassingTime at: %s",
+    "ServiceJourney has decreasing TimetabledPassingTime",
+    "ServiceJourney has decreasing TimetabledPassingTime at: %s",
     Severity.ERROR
   );
 
