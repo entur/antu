@@ -2,7 +2,7 @@ package no.entur.antu.config;
 
 import java.util.Set;
 import no.entur.antu.validation.NetexCodespace;
-import org.rutebanken.netex.validation.NeTExValidator;
+import org.entur.netex2.validation.NeTExValidator;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
