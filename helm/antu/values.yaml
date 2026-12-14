@@ -24,11 +24,6 @@ common:
     prometheus:
       enabled: true
     env:
-      - name: ANTU_REDIS_SERVER_TRUST_STORE_PASSWORD
-        valueFrom:
-          secretKeyRef:
-            key: redis-server-trust-store-password
-            name: ror-antu-secret
       - name: ANTU_REDIS_AUTHENTICATION_STRING
         valueFrom:
           secretKeyRef:
@@ -73,8 +68,6 @@ common:
       - mountPath: /etc/application-config
         name: application-config
         readOnly: true
-      - mountPath: /deployments/truststore
-        name: truststore
 
   # Environment for the container. A ConfigMap rather than container.env so that the env values files
   # can add keys (JAVA_OPTS_EXTRA) without repeating the list. The chart adds no checksum annotation, so
@@ -117,42 +110,6 @@ common:
       - KAFKAPASSWORD
       - KAFKAUSERNAME
 
-  initContainers:
-    - name: antu-init-trust-store
-      # Same base image as the Dockerfile: it has sh and keytool. gha-helm cannot --set a list element,
-      # so this is not the application image. Renovate bumps the tag and digest with the Dockerfile.
-      image: bellsoft/liberica-openjre-alpine:25.0.5.1@sha256:59fe4ed4c6eb5baabe8801ad19a79d01b5b3f9f6af2534b4515de3f705109eec
-      imagePullPolicy: IfNotPresent
-      env:
-        - name: ANTU_REDIS_SERVER_TRUST_STORE_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              key: redis-server-trust-store-password
-              name: ror-antu-secret
-      # keytool writes its progress to stderr, so Cloud Logging tags every pod start ERROR. The HPA
-      # starts pods all day, so keep the output for a real failure and drop it on success.
-      command: [ "sh", "-c" ]
-      args:
-        - >-
-          keytool -importcert -noprompt
-          -file /etc/antu-redis-config/redis-server-ca.pem
-          -keystore /deployments/truststore/redis-server-ca.jks
-          -storepass:env ANTU_REDIS_SERVER_TRUST_STORE_PASSWORD
-          >/tmp/keytool.log 2>&1 || { cat /tmp/keytool.log >&2; exit 1; }
-      securityContext:
-        allowPrivilegeEscalation: false
-        runAsNonRoot: true
-        capabilities:
-          drop: [ "ALL" ]
-        seccompProfile:
-          type: RuntimeDefault
-      volumeMounts:
-        - mountPath: /etc/antu-redis-config
-          name: antu-redis-config
-          readOnly: true
-        - mountPath: /deployments/truststore
-          name: truststore
-
   deployment:
     # Read by the PDB only; the HPA takes hpa.spec below.
     minReplicas: 2
@@ -170,8 +127,6 @@ common:
         configMap:
           defaultMode: 420
           name: antu-redis-configmap
-      - name: truststore
-        emptyDir: { }
     # The HPA scales antu down routinely, so pods are terminated mid-validation as normal operation, and
     # SIGKILL here means the in-flight files are redelivered and revalidated from scratch. Being above
     # antu.shutdown.drain.timeout.seconds is necessary but not sufficient: the subscriber close runs
