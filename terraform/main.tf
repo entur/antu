@@ -161,26 +161,14 @@ resource "kubernetes_config_map" "antu-redis-config" {
     labels    = var.labels
   }
 
+  # redis-server-ca.pem has every CA, so that it also holds the new CA while Memorystore rotates it.
   data = {
     "REDIS_HOST"          = google_redis_instance.antu-redis.host
     "REDIS_PORT"          = google_redis_instance.antu-redis.port
-    "redis-server-ca.pem" = google_redis_instance.antu-redis.server_ca_certs.0.cert
+    "redis-server-ca.pem" = join("\n", google_redis_instance.antu-redis.server_ca_certs[*].cert)
   }
 
 }
-
-resource "random_integer" "password_length" {
-  min = 16
-  max = 16
-}
-# Read only by the antu version before the Redis CA was read from PEM. Delete in the next
-# release, together with antu.redis.server.trust.store.file in the application.properties ConfigMap.
-resource "random_password" "truststore-password" {
-  length           = random_integer.password_length.result
-  special          = true
-  override_special = "!#$%&*()-_=+[]{}<>:?"
-}
-
 
 resource "kubernetes_secret" "ror-antu-secret" {
   metadata {
@@ -188,9 +176,7 @@ resource "kubernetes_secret" "ror-antu-secret" {
     namespace = var.kube_namespace
   }
   data = {
-    # Delete with random_password.truststore-password.
-    "redis-server-trust-store-password" = random_password.truststore-password.result
-    "redis-authentication-string"       = google_redis_instance.antu-redis.auth_string
+    "redis-authentication-string" = google_redis_instance.antu-redis.auth_string
   }
 }
 

@@ -154,12 +154,6 @@ data:
     spring.data.redis.host=${REDIS_HOST}
     spring.data.redis.port=${REDIS_PORT}
     antu.redis.server.ca.file=/etc/antu-redis-config/redis-server-ca.pem
-    # Read only by the version before the Redis CA was read from PEM. Its pods keep their init
-    # container, which writes this file. Delete in the next release, together with the trust store
-    # password in terraform/main.tf. To roll back past this release, restore the whole pod spec
-    # (helm rollback or kubectl rollout undo). The old image alone has no init container to write
-    # the file, so its pods CrashLoop.
-    antu.redis.server.trust.store.file=/deployments/truststore/redis-server-ca.jks
 
     # Actuator
     management.endpoints.access.default=none
