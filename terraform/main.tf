@@ -161,10 +161,11 @@ resource "kubernetes_config_map" "antu-redis-config" {
     labels    = var.labels
   }
 
+  # redis-server-ca.pem has every CA, so that it also holds the new CA while Memorystore rotates it.
   data = {
     "REDIS_HOST"          = google_redis_instance.antu-redis.host
     "REDIS_PORT"          = google_redis_instance.antu-redis.port
-    "redis-server-ca.pem" = google_redis_instance.antu-redis.server_ca_certs.0.cert
+    "redis-server-ca.pem" = join("\n", google_redis_instance.antu-redis.server_ca_certs[*].cert)
   }
 
 }
