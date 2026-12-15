@@ -169,28 +169,13 @@ resource "kubernetes_config_map" "antu-redis-config" {
 
 }
 
-resource "random_integer" "password_length" {
-  min = 16
-  max = 16
-}
-# Read only by the antu version before the Redis CA was read from PEM. Delete in the next
-# release, together with antu.redis.server.trust.store.file in the application.properties ConfigMap.
-resource "random_password" "truststore-password" {
-  length           = random_integer.password_length.result
-  special          = true
-  override_special = "!#$%&*()-_=+[]{}<>:?"
-}
-
-
 resource "kubernetes_secret" "ror-antu-secret" {
   metadata {
     name      = "${var.labels.team}-${var.labels.app}-secret"
     namespace = var.kube_namespace
   }
   data = {
-    # Delete with random_password.truststore-password.
-    "redis-server-trust-store-password" = random_password.truststore-password.result
-    "redis-authentication-string"       = google_redis_instance.antu-redis.auth_string
+    "redis-authentication-string" = google_redis_instance.antu-redis.auth_string
   }
 }
 

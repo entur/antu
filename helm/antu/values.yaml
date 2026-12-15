@@ -75,10 +75,6 @@ common:
     enabled: true
     data:
       TZ: Europe/Oslo
-      # Read only by the image before distroless, whose sh -c entrypoint expands it. It points that image
-      # at the same argument file as the current one, so old pods and an image-only rollback get the
-      # same flags. Delete in the next release.
-      JAVA_OPTS: "@/etc/application-config/jvm.args"
 
   # ExternalSecrets named antu-<key>, mounted with envFrom by the chart.
   secrets:
