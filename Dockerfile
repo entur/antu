@@ -1,18 +1,14 @@
-FROM bellsoft/liberica-openjre-alpine:25 AS builder
+FROM gcr.io/distroless/java25-debian13:nonroot@sha256:1824306a43ade0e23658a606e8b6bd4422778a5e5d437cfc7c4035dce32396ca AS builder
 WORKDIR /builder
 COPY target/*-SNAPSHOT.jar application.jar
-RUN java -Djarmode=tools  -jar application.jar extract --layers --destination extracted
+RUN [ "java", "-Djarmode=tools", "-jar", "application.jar", "extract", "--layers", "--destination", "extracted" ]
 
-FROM bellsoft/liberica-openjre-alpine:25
-RUN apk update && apk upgrade && apk add --no-cache tini
+FROM gcr.io/distroless/java25-debian13:nonroot@sha256:1824306a43ade0e23658a606e8b6bd4422778a5e5d437cfc7c4035dce32396ca
 WORKDIR /deployments
-RUN addgroup appuser && adduser --disabled-password appuser --ingroup appuser
-USER appuser
 COPY --from=builder /builder/extracted/dependencies/ ./
 COPY --from=builder /builder/extracted/spring-boot-loader/ ./
 COPY --from=builder /builder/extracted/snapshot-dependencies/ ./
 COPY --from=builder /builder/extracted/application/ ./
-# JAVA_OPTS rather than JDK_JAVA_OPTIONS: the JVM announces the latter on stderr at every start, and
-# Cloud Logging tags that ERROR. The HPA restarts pods all day, so it drowns antu's real errors.
-# JAVA_OPTS_EXTRA: per-environment additions from helm/antu/env/, empty by default.
-ENTRYPOINT [ "/sbin/tini", "--", "sh", "-c", "exec java $JAVA_OPTS $JAVA_OPTS_EXTRA -jar application.jar" ]
+# No shell, so the JVM flags come from an argument file: jvm.args in the antu-config ConfigMap, from
+# jvm.args and jvm.argsExtra in helm/antu/values.yaml.
+ENTRYPOINT [ "java", "@/etc/application-config/jvm.args", "-jar", "application.jar" ]
