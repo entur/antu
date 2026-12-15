@@ -17,7 +17,7 @@ common:
     # 2500m against a 3000Mi limit that was about 500Mi, so the container was OOM-killed by the kernel
     # before the heap ever reached its ceiling - which is why ExitOnOutOfMemoryError never fired and the
     # restarts left no log line at all. Keep the gap at roughly a quarter of the limit: -Xmx is the first
-    # flag in configmap.data.JAVA_OPTS below. The chart sets the memory limit equal to the request and no
+    # flag in jvm.args at the end of this file. The chart sets the memory limit equal to the request and no
     # CPU limit.
     cpu: 1.5
     memory: 4096
@@ -69,38 +69,16 @@ common:
         name: application-config
         readOnly: true
 
-  # Environment for the container. A ConfigMap rather than container.env so that the env values files
-  # can add keys (JAVA_OPTS_EXTRA) without repeating the list. The chart adds no checksum annotation, so
-  # a change here rolls the pods only because every deploy also changes the image tag.
+  # Environment for the container. The chart adds no checksum annotation, so a change here rolls the pods
+  # only because every deploy also changes the image tag.
   configmap:
     enabled: true
     data:
       TZ: Europe/Oslo
-      # -Xmx: see container.memory.
-      #
-      # ExitOnOutOfMemoryError: otherwise an OOME kills only the validating thread and the pod stays Ready
-      # and keeps leasing jobs it cannot finish.
-      #
-      # sun-misc-unsafe-memory-access: load-bearing on JDK 24 and later. Kryo's FieldSerializer calls
-      # Unsafe.objectFieldOffset, and Kryo is the codec for every Redis structure the pipeline runs on: the
-      # validation state, the barrier arrival sets, the temporary files. JDK 25 still defaults to warn, so
-      # without this the pods work until a base image bump flips the default to deny, and then no pod can
-      # read or write Redis at all. Verified on 25.0.4: records survive deny, plain POJOs do not.
-      #
-      # Read by the docker-smoke job in .github/workflows/push.yml, which is the only thing in CI that
-      # starts the image. Keep it here rather than inline elsewhere, or that gate goes stale.
-      JAVA_OPTS: >-
-        -Xmx3000m -Xms128m -Xss512k -XX:ActiveProcessorCount=2
-        -XX:+ExitOnOutOfMemoryError
-        -XX:+IgnoreUnrecognizedVMOptions
-        --enable-native-access=ALL-UNNAMED
-        --sun-misc-unsafe-memory-access=allow
-        --add-opens=java.base/java.nio=ALL-UNNAMED
-        --add-opens=java.base/sun.nio.ch=ALL-UNNAMED
-        -Dspring.config.location=/etc/application-config/application.properties
-        -Dfile.encoding=UTF-8
-      # Appended after JAVA_OPTS by the Dockerfile entrypoint. Set in env/values-kub-ent-*.yaml.
-      JAVA_OPTS_EXTRA: ""
+      # Read only by the image before distroless, whose sh -c entrypoint expands it. It points that image
+      # at the same argument file as the current one, so old pods and an image-only rollback get the
+      # same flags. Delete in the next release.
+      JAVA_OPTS: "@/etc/application-config/jvm.args"
 
   # ExternalSecrets named antu-<key>, mounted with envFrom by the chart.
   secrets:
@@ -201,3 +179,38 @@ stopPlaceCacheRefreshQuartzTrigger: ?cron=0+0+01,14+?+*+*
 
 # Validations one pod runs at a time. Bounds heap: each one holds a whole NeTEx file.
 jobConsumers: 1
+
+# JVM flags. templates/configmap.yaml writes them one per line to the jvm.args key of antu-config, and the
+# Dockerfile entrypoint gives that file to java as an argument file (java @file). An argument file rather
+# than JDK_JAVA_OPTIONS: the JVM announces that variable on stderr at every start, and Cloud Logging tags
+# it ERROR. The HPA restarts pods all day, so it drowns antu's real errors. A flag that contains a space
+# must be quoted.
+jvm:
+  # -Xmx: see common.container.memory.
+  #
+  # ExitOnOutOfMemoryError: otherwise an OOME kills only the validating thread and the pod stays Ready
+  # and keeps leasing jobs it cannot finish.
+  #
+  # sun-misc-unsafe-memory-access: load-bearing on JDK 24 and later. Kryo's FieldSerializer calls
+  # Unsafe.objectFieldOffset, and Kryo is the codec for every Redis structure the pipeline runs on: the
+  # validation state, the barrier arrival sets, the temporary files. JDK 25 still defaults to warn, so
+  # without this the pods work until a base image bump flips the default to deny, and then no pod can
+  # read or write Redis at all. Verified on 25.0.4: records survive deny, plain POJOs do not.
+  #
+  # Read by the docker-smoke job in .github/workflows/push.yml, which is the only thing in CI that
+  # starts the image. Keep it here rather than inline elsewhere, or that gate goes stale.
+  args:
+    - -Xmx3000m
+    - -Xms128m
+    - -Xss512k
+    - -XX:ActiveProcessorCount=2
+    - -XX:+ExitOnOutOfMemoryError
+    - -XX:+IgnoreUnrecognizedVMOptions
+    - --enable-native-access=ALL-UNNAMED
+    - --sun-misc-unsafe-memory-access=allow
+    - --add-opens=java.base/java.nio=ALL-UNNAMED
+    - --add-opens=java.base/sun.nio.ch=ALL-UNNAMED
+    - -Dspring.config.location=/etc/application-config/application.properties
+    - -Dfile.encoding=UTF-8
+  # Written after args. Set in env/values-kub-ent-*.yaml.
+  argsExtra: []

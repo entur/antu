@@ -102,8 +102,8 @@ Redis keys: `ANTU_LEADER`, `BARRIER_<STAGE>_<reportId>` and `..._passed`, `COMPL
 `TEMPORARY_FILE_<reportId>_*`, and the report-scoped caches. All carry a TTL **except** the fields inside
 the `RLocalCachedMap`s, which stay until `cleanUp` removes them.
 
-JVM options live in `values.yaml` as `common.configmap.data.JAVA_OPTS`, where the `docker-smoke` CI job
-reads them. `--sun-misc-unsafe-memory-access=allow` is load-bearing: `ValidationState` is a Kryo-serialized
+JVM options live in `values.yaml` as `jvm.args`, where the `docker-smoke` CI job reads them. The chart
+writes them to an argument file that the image gives to `java`. `--sun-misc-unsafe-memory-access=allow` is load-bearing: `ValidationState` is a Kryo-serialized
 POJO.
 
 The HPA scales on `AntuJobQueue` backlog (5 per pod) and CPU (70 %), up at once and down two pods a minute

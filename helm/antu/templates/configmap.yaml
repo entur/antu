@@ -1,5 +1,10 @@
 apiVersion: v1
 data:
+  # Argument file for java (java @file). One flag per line, from jvm.args and jvm.argsExtra in values.
+  jvm.args: |
+    {{- range concat .Values.jvm.args .Values.jvm.argsExtra }}
+    {{ . }}
+    {{- end }}
   application.properties: |+
 
     # Spring
