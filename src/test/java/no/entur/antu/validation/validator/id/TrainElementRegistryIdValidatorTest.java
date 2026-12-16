@@ -97,4 +97,68 @@ class TrainElementRegistryIdValidatorTest {
     Assertions.assertNotNull(validIds);
     Assertions.assertTrue(validIds.contains(idVersion));
   }
+
+  @Test
+  void testValidTrailingElementType() {
+    IdVersion idVersion = new IdVersion(
+      "PEN:TrailingElementType:AAS-ODR-BC5-3-FAMILY",
+      null,
+      "TrailingElementTypeRef",
+      null,
+      null,
+      0,
+      0
+    );
+    Set<IdVersion> validIds =
+      trainElementRegistryIdValidator.validateReferenceIds(Set.of(idVersion));
+    Assertions.assertEquals(Set.of(idVersion), validIds);
+  }
+
+  @Test
+  void testInvalidTrailingElementTypeWrongCodespace() {
+    IdVersion idVersion = new IdVersion(
+      "XXX:TrailingElementType:AAS-ODR-BC5-3-FAMILY",
+      null,
+      "TrailingElementTypeRef",
+      null,
+      null,
+      0,
+      0
+    );
+    Set<IdVersion> validIds =
+      trainElementRegistryIdValidator.validateReferenceIds(Set.of(idVersion));
+    Assertions.assertTrue(validIds.isEmpty());
+  }
+
+  @Test
+  void testValidTractiveElementType() {
+    IdVersion idVersion = new IdVersion(
+      "PEN:TractiveElementType:AAS-ODR-EL18",
+      null,
+      "TractiveElementTypeRef",
+      null,
+      null,
+      0,
+      0
+    );
+    Set<IdVersion> validIds =
+      trainElementRegistryIdValidator.validateReferenceIds(Set.of(idVersion));
+    Assertions.assertEquals(Set.of(idVersion), validIds);
+  }
+
+  @Test
+  void testInvalidTractiveElementTypeWrongCodespace() {
+    IdVersion idVersion = new IdVersion(
+      "XXX:TractiveElementType:AAS-ODR-EL18",
+      null,
+      "TractiveElementTypeRef",
+      null,
+      null,
+      0,
+      0
+    );
+    Set<IdVersion> validIds =
+      trainElementRegistryIdValidator.validateReferenceIds(Set.of(idVersion));
+    Assertions.assertTrue(validIds.isEmpty());
+  }
 }
