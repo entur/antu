@@ -8,7 +8,8 @@ import org.entur.netex.validation.validator.id.IdVersion;
 
 /**
  * Accept references to the train elements of the PEN codespace (Entur-plass): TrainElement, and
- * TrailingElementType, which a NeTEx 2 dataset refers to with a TrailingElementTypeRef.
+ * the two NeTEx 2 train element types, TractiveElementType and TrailingElementType, which a
+ * dataset refers to with a TractiveElementTypeRef or a TrailingElementTypeRef.
  */
 public class TrainElementRegistryIdValidator
   implements ExternalReferenceValidator {
@@ -17,10 +18,13 @@ public class TrainElementRegistryIdValidator
 
   static final String TRAIN_ELEMENT_TYPE = "TrainElement";
 
+  static final String TRACTIVE_ELEMENT_TYPE = "TractiveElementType";
+
   static final String TRAILING_ELEMENT_TYPE = "TrailingElementType";
 
   private static final Set<String> TRAIN_ELEMENT_TYPES = Set.of(
     TRAIN_ELEMENT_TYPE,
+    TRACTIVE_ELEMENT_TYPE,
     TRAILING_ELEMENT_TYPE
   );
 
