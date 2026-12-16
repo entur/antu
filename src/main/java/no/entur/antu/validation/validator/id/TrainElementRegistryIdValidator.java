@@ -7,7 +7,8 @@ import org.entur.netex.validation.validator.id.ExternalReferenceValidator;
 import org.entur.netex.validation.validator.id.IdVersion;
 
 /**
- * Validate that TrainElement objects refer to the PEN codespace (Entur-plass).
+ * Accept references to the train elements of the PEN codespace (Entur-plass): TrainElement, and
+ * TrailingElementType, which a NeTEx 2 dataset refers to with a TrailingElementTypeRef.
  */
 public class TrainElementRegistryIdValidator
   implements ExternalReferenceValidator {
@@ -15,6 +16,13 @@ public class TrainElementRegistryIdValidator
   static final String TRAIN_ELEMENT_CODESPACE = "PEN";
 
   static final String TRAIN_ELEMENT_TYPE = "TrainElement";
+
+  static final String TRAILING_ELEMENT_TYPE = "TrailingElementType";
+
+  private static final Set<String> TRAIN_ELEMENT_TYPES = Set.of(
+    TRAIN_ELEMENT_TYPE,
+    TRAILING_ELEMENT_TYPE
+  );
 
   @Override
   public Set<IdVersion> validateReferenceIds(Set<IdVersion> externalIds) {
@@ -30,7 +38,7 @@ public class TrainElementRegistryIdValidator
     return (
       idParts.length == 3 &&
       TRAIN_ELEMENT_CODESPACE.equals(idParts[0]) &&
-      TRAIN_ELEMENT_TYPE.equals(idParts[1])
+      TRAIN_ELEMENT_TYPES.contains(idParts[1])
     );
   }
 }
