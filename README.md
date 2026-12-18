@@ -1,7 +1,178 @@
 # Antu
 
-Validate NeTEx datasets against
-the [Nordic NeTEx Profile](https://enturas.atlassian.net/wiki/spaces/PUBLIC/pages/728891481/Nordic+NeTEx+Profile).
+Antu validates NeTEx datasets against the NeTEx XML Schema and the
+[Nordic NeTEx Profile](https://enturas.atlassian.net/wiki/spaces/PUBLIC/pages/728891481/Nordic+NeTEx+Profile).
+
+It is the validation step of Entur's timetable import pipeline. [Marduk](https://github.com/entur/marduk)
+orchestrates that pipeline and asks Antu for a validation at several stages.
+
+# Data validation
+
+## Outcome of a validation
+
+Antu reports a status to the service that asked for the validation:
+
+| Status | Meaning |
+|---|---|
+| `started` | Antu accepted the request and is validating the dataset. |
+| `ok` | The validation finished and the report contains no entry of severity `ERROR` or `CRITICAL`. The report may contain `INFO` and `WARNING` entries. |
+| `failed` | The validation finished and the report contains at least one `ERROR` or `CRITICAL` entry. The dataset is invalid. |
+| `timeout` | Antu could not finish the validation. This says nothing about the dataset: it is a failure of Antu, not a finding. No report is published. |
+
+Every finding is an entry in the validation report, with a rule code, a message, a location and one of four
+severities:
+
+| Severity | Effect |
+|---|---|
+| `INFO`, `WARNING` | Reported. The dataset is still valid. |
+| `ERROR` | The dataset is invalid. |
+| `CRITICAL` | The dataset is invalid. Used for XML Schema errors and unsupported NeTEx versions. |
+
+Marduk continues with a dataset only when the status is `ok`. A dataset that is published has therefore passed
+with no `ERROR` and no `CRITICAL` entry, but it may have warnings.
+
+`timeout` is sent when a validation has made no progress for 30 minutes
+(`antu.validation.stalled.after.millis`), or when intermediate results were lost before the report could be
+assembled.
+
+### Fail-fast validation
+
+Validation stops early when it finds errors, so fixing the reported errors can reveal new ones:
+
+1. Each file is first validated against the XML Schema. A schema error is `CRITICAL` (`XML_SCHEMA_ERROR`) and no
+   other rule runs on that file. At most 100 schema errors are reported per file.
+2. The XPath rules, the id rules and the reference rules run next. If any of them reports an `ERROR`, the
+   remaining rules (those that need the object model of the file, such as passing times, speeds and distances)
+   do not run on that file.
+3. Common files (`_*.xml`) are validated before line files. If a common file has an error, line files are
+   validated against the XML Schema only.
+4. The [dataset-wide rules](#dataset-wide-rules) run only when no file has an error.
+
+## XML Schema version
+
+**Each file is validated against the XML Schema of the NeTEx version it declares**, not against the newest
+one. The version is the first part of `PublicationDelivery/@version`: `1.15` in
+`version="1.15:NO-NeTEx-networktimetable:1.5"`.
+
+Schemas are available for NeTEx 1.04, 1.07, 1.08, 1.09, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 1.16 and 2.0. They come from
+[netex-java-model](https://github.com/entur/netex-java-model). Whether NeTEx 2.0 is accepted depends on the
+environment, see [NeTEx 2](#netex-2).
+
+
+* A file that declares a version older than the configured minimum (`antu.validation.minimum-netex-version`,
+  1.16 by default) gets the **warning** `OUTDATED_NETEX_VERSION`. The file is still validated against the schema
+  of the version it declares and the warning does not make the dataset invalid.
+* A file that declares an unknown version is rejected with `UNSUPPORTED_NETEX_VERSION`
+  (`CRITICAL`).
+* A file whose `version` attribute is missing or does not have the three `:`-separated parts is validated
+  against the most recent schema.
+
+## Validation profiles
+
+A validation request names a profile, which decides the rules that run. Marduk chooses the profile; its
+README lists [which profile is used at which stage](https://github.com/entur/marduk#validation-stages-and-profiles).
+
+| Profile | Used for | What it checks |
+|---|---|---|
+| `Timetable` | Timetable datasets of Norwegian codespaces | XML Schema, the Nordic NeTEx Profile rules, ids and references, the Norwegian stop place and organisation registers, timetable consistency (passing times, speeds, distances, interchanges) |
+| `TimetableSweden` | Timetable datasets of Swedish codespaces | XML Schema and the profile rules, adapted to Swedish deliveries: stop places are part of the dataset, and the Norwegian organisation register and NSR codespace declaration are not required. The timetable consistency rules do not run |
+| `TimetableFinland` | Timetable datasets of Finnish codespaces | As `Timetable`, without the checks against the Norwegian organisation register and NSR codespace declaration, and accepting stop places in the dataset |
+| `TimetableFlexibleTransport` | Flexible transport datasets exported from Nplan, Entur's editor for flexible transport | XML Schema, the profile rules, ids and references, file names, flexible areas |
+| `ImportTimetableFlexibleTransport` | Flexible transport datasets delivered through the operator portal | As `TimetableFlexibleTransport`, and the dataset may contain only flexible lines |
+| `TimetableFlexibleTransportMerging` | The timetable dataset and the flexible transport dataset of a codespace, combined | Only that ids are unique across the two parts. No XML Schema validation: both parts were validated before they were combined |
+| `Stop` | Stop place datasets | XML Schema, ids and references |
+
+**The same profile is applied to the dataset a provider delivers and to the filtered or exported dataset that
+is published.** The published dataset is validated a second time, on its own, after the pipeline has processed
+it.
+
+## Rules and severities
+
+**[docs/rules.md](docs/rules.md) lists every rule of every profile with its severity.** It is generated from
+the validator configuration and a test fails when it is out of date, so it is the reference.
+
+Where a severity comes from:
+
+* Every rule has a default name, message and severity in the code. The generic rules are defined in
+  [netex-validator-java](https://github.com/entur/netex-validator-java), the rules specific to Entur in this
+  repository.
+* [`src/main/resources/configuration.antu.yaml`](src/main/resources/configuration.antu.yaml) overrides the
+  severity of some rules for all profiles. A rule that is not in the file keeps its default.
+* Two profiles add a second file on top of it:
+  [`configuration.antu.flex.yaml`](src/main/resources/configuration.antu.flex.yaml) for the flexible transport
+  profiles and [`configuration.antu.sweden.yaml`](src/main/resources/configuration.antu.sweden.yaml) for
+  `TimetableSweden`. The same rule can therefore have different severities in different profiles: incomplete
+  passing times are an error in `Timetable` and a warning in `TimetableFlexibleTransport`.
+
+In addition to the rules of the validator library, Antu validates against the
+[National Stop Register](https://stoppested.entur.org/) (references to stop places and quays must exist) and
+against the organisation register (the authority a line refers to must exist in it).
+
+### Dataset-wide rules
+
+These rules need the whole dataset and run after every file has been validated, only when no file has an
+error. They are not in `docs/rules.md`.
+
+| Rule code | Description | Severity | Profiles | Feature flag |
+|---|---|---|---|---|
+| DUPLICATE_LINE_NAME | The same line name is used in several line files | WARNING | `Timetable`, `TimetableFinland` | |
+| FROM_POINT_REF_IN_INTERCHANGE_IS_NOT_PART_OF_FROM_JOURNEY_REF | FromPointRef in interchange is not a part of FromJourneyRef | WARNING | `Timetable`, `TimetableFinland` | |
+| TO_POINT_REF_IN_INTERCHANGE_IS_NOT_PART_OF_TO_JOURNEY_REF | ToPointRef in interchange is not a part of ToJourneyRef | WARNING | `Timetable`, `TimetableFinland` | |
+| RULE_SERVICE_JOURNEYS_HAS_TOO_LONG_WAITING_TIME_WARNING | Interchange waiting time is longer than expected | WARNING | `Timetable` | `interchange-waiting-time-validation-enabled` |
+| RULE_NO_INTERCHANGE_POSSIBLE | Feeder and consumer vehicle journeys have no interchange possibilities | WARNING | `Timetable` | `interchange-waiting-time-validation-enabled` |
+| INTERCHANGE_ALIGHTING_NOT_ALLOWED_FOR_ALIGHTING_STOP | Alighting is not allowed at the interchange alighting stop | WARNING | `Timetable` | `interchange-alighting-and-boarding-validation-enabled` |
+| INTERCHANGE_BOARDING_NOT_ALLOWED_FOR_BOARDING_STOP | Boarding is not allowed at the interchange boarding stop | WARNING | `Timetable` | `interchange-alighting-and-boarding-validation-enabled` |
+| RULE_NON_EXISTING_SERVICE_JOURNEY_REF | ServiceJourneyInterchange refers to a non-existing service journey | ERROR | `Timetable` | `interchange-service-journey-references-exist-validator-enabled` |
+| RULE_NON_EXISTING_STOP_POINT_REF | ServiceJourneyInterchange refers to a non-existing scheduled stop point | ERROR | `Timetable` | `interchange-service-journey-references-exist-validator-enabled` |
+
+
+## Validation reports
+
+Each validation produces a report: a JSON document listing every entry (rule, severity, message, file, line)
+and the number of entries per rule.
+
+* **Data providers** read the report of their deliveries in the operator portal.
+* The portal gets it from Antu's REST API, `GET /services/validation-report/{codespace}/{reportId}`. The API is
+  OAuth2-protected and the caller must have the right to edit the timetable data of that codespace. Responses
+  are gzipped when the caller sends `Accept-Encoding: gzip`.
+* **Data consumers have no access to the reports.** They are not published with the datasets on the Open Data
+  Portal. What a consumer can rely on is the definition of "valid" on this page: a published dataset had no
+  `ERROR` and no `CRITICAL` entry, and may have warnings.
+
+## NeTEx 2
+
+### Accepting NeTEx 2.0 datasets
+
+Whether a file that declares NeTEx 2.0 is accepted is a setting of each Antu environment:
+`antu.validation.latest-supported-netex-major-version`. When it is `1`, a file that declares 2.0 is rejected
+with `UNSUPPORTED_NETEX_MAJOR_VERSION` (`CRITICAL`), even though a 2.0 schema is available. When it is `2`, the
+file is validated against the NeTEx 2.0 schema.
+
+The value of each environment is `antu.validation.latestSupportedNetexMajorVersion` in
+[`helm/antu/env/values-kub-ent-dev.yaml`](helm/antu/env/values-kub-ent-dev.yaml),
+[`values-kub-ent-tst.yaml`](helm/antu/env/values-kub-ent-tst.yaml) and
+[`values-kub-ent-prd.yaml`](helm/antu/env/values-kub-ent-prd.yaml). Those files are what is deployed, so they
+are the place to check what an environment accepts today.
+
+### NeTEx 2 compatibility rules
+
+The rules `NETEX_2_COMPATIBILITY_1` to `NETEX_2_COMPATIBILITY_9` tell a provider that still declares NeTEx 1.x
+which constructs in the dataset will be XML Schema errors once it declares NeTEx 2.0:
+
+| Rule code | Construct |
+|---|---|
+| NETEX_2_COMPATIBILITY_1 | `order` attribute lower than 1 |
+| NETEX_2_COMPATIBILITY_2 | The same `id` and `version` on several ordered elements, such as `DayTypeAssignment` or `NoticeAssignment` |
+| NETEX_2_COMPATIBILITY_3 | The `publication` attribute, which NeTEx 2.0 does not define |
+| NETEX_2_COMPATIBILITY_4 | Reference to a `DataSource` that is not in the same file |
+| NETEX_2_COMPATIBILITY_5 | `dataSourceRef` attribute that matches no `DataSource` in the file |
+| NETEX_2_COMPATIBILITY_6 | `TrainElement` in `ResourceFrame/vehicles` |
+| NETEX_2_COMPATIBILITY_7 | `EuroClass` after `ReversingDirection`, `SelfPropelled` or `TypeOfFuel` in `VehicleType` |
+| NETEX_2_COMPATIBILITY_8 | `PassengerCapacity` without `id` or `version` |
+| NETEX_2_COMPATIBILITY_9 | Several `OperatingDay` with the same `CalendarDate` and version |
+
+**They are warnings and do not reject a dataset.** A published dataset may contain all of these constructs.
+In a file that declares NeTEx 2.0 the same constructs are XML Schema errors, which are `CRITICAL`.
 
 # Data flow
 
@@ -16,20 +187,15 @@ When all validation jobs are complete, the individual ValidationReports are comb
 GCS under a unique report ID.  
 Antu sends a message to a PubSub topic to notify Marduk that the validation is complete.
 
-# Validation rules
+Antu uses the [NeTEx validator library](https://github.com/entur/netex-validator-java) to execute the validation
+rules. Which validators a profile runs is wired in `config/TimetableDataValidatorConfig.java`,
+`config/StopPlaceDataValidatorConfig.java`, `config/flex/`, `sweden/config/` and `finland/config/`.
 
-Antu uses the [NeTEx validator library](https://github.com/entur/netex-validator-java) to execute a set of validation
-rules on the NeTEx dataset.  
-In addition to the default rules present in this library, Antu defines a set of rules that are specific to Entur and
-relevant in a Norwegian context.  
-This applies to validation against the [National Stop Register](https://stoppested.entur.org/) or against the
-Organisation Register.
+Adding or removing a validator, or changing a severity, changes [docs/rules.md](docs/rules.md). Regenerate it:
 
-# API
-
-Validation reports can be downloaded thanks to a REST API. Reports are identified by their unique report ID.  
-The API is OAuth2-protected and access rights must be sufficient to access a given report.  
-Responses are gzipped when the caller sends `Accept-Encoding: gzip`, through `server.compression`.
+```
+./mvnw test -P prettierSkip -Dtest=RuleDocumentationTest -Dantu.rules.doc.update=true
+```
 
 # Kubernetes integration
 
@@ -42,11 +208,6 @@ immediately, because a dataset fans out into its line files all at once and the 
 down slowly, because stopping a pod mid-validation costs the shutdown drain and possibly a revalidated file.
 Both thresholds live in `helm/antu/env/values-kub-ent-*.yaml` under `common.hpa.spec.metrics`, the scaling
 behaviour in `helm/antu/values.yaml`, and the HPA acts on whichever of them asks for more pods.
-
-# Deployment
-
-Deployed by `.github/workflows/push.yml` through `entur/gha-helm`, dev then tst then prd, with the Entur
-`common` Helm chart (`helm/antu`). `helm-lint` renders every env values file first.
 
 # Parallel processing
 
@@ -63,11 +224,6 @@ the following exceptions:
 
 # Coordination
 
-`docs/camel-removal.md` records what the move off Apache Camel changed, which behaviours were kept
-identical on purpose, and where the coordination guards are. Read it before changing how the pipeline
-coordinates: with no aggregator and no leader on the critical path, every step runs on an arbitrary pod
-against at-least-once delivery, and a check followed by an act is not a guard.
-
 Every step of a validation ends by putting the next job on `AntuJobQueue`, and any pod may pick it up. Two points in the
 pipeline have to wait for the whole dataset:
 
@@ -80,9 +236,6 @@ PubSub redelivery.
 
 The work that must not run on more than one pod at a time, the stop place changelog consumer, priming the stop place
 cache and deciding when the caches are refreshed, is guarded by a leader election, also a lease in Redis.
-
-The transferable version of this material, for whoever migrates another service off Camel, is the RFC
-[entur/ror-tasks#48](https://github.com/entur/ror-tasks/issues/48) (Entur internal).
 
 # Local environment configuration
 
@@ -151,10 +304,11 @@ org.rutebanken.helper.stopplace.changelog.repository.url=http://tiamat.<env>.ent
 
 ## Access to the organization registry
 
-Access to the organization registry is configured in the Spring Boot application.properties file:
+Authorities are checked against the agreement registry, configured in the Spring Boot application.properties
+file:
 
 ```
-antu.organisation.registry.url=https://org-reg
+antu.agreement.registry.url=https://agreement-registry
 ```
 
 ## Spring boot configuration file
@@ -168,134 +322,3 @@ The Kubernetes configmap helm/antu/templates/configmap.yaml can also be used as 
 - Run `./mvnw package` to generate the Spring Boot jar. Requires JDK 25.
 - The application can be started with the following command line:  
   ```java -Xmx500m -Dspring.config.location=/path/to/application.properties -Dfile.encoding=UTF-8 -jar target/antu-*.jar```
-
-# Antu rule set
-
-Which rules run depends on the validation profile the request asks for. This list is maintained by hand; the
-authoritative source is the validator wiring in `config/TimetableDataValidatorConfig.java`,
-`config/StopPlaceDataValidatorConfig.java` and `config/flex/`. Add a validator, add its codes here.
-
-## Profile `Timetable`
-
-| Rule code | Description |
-|---|---|
-| NETEX_ID_1 | Duplicate element identifiers across files |
-| NETEX_ID_2 | Invalid id structure on element |
-| NETEX_ID_3 | Invalid structure on id %s. Expected %s |
-| NETEX_ID_4 | Use of unapproved codespace. Approved codespaces are %s |
-| NETEX_ID_4W | Use of unapproved codespace. Approved codespaces are %s |
-| NETEX_ID_5 | Unresolved reference to external reference data |
-| NETEX_ID_6 | Reference to %s is not allowed from element %s. Generally an element named XXXXRef may only reference elements of type XXXX |
-| NETEX_ID_7 | Invalid id structure on element |
-| NETEX_ID_8 | Missing version attribute on elements with id attribute |
-| NETEX_ID_9 | Missing version attribute on reference to local elements |
-| NETEX_ID_10 | Duplicate element identifiers across common files |
-| CODESPACE | Codespace %s is not in the list of valid codespaces for this data space. Valid codespaces are %s |
-| VERSION_NON_NUMERIC | Non-numeric NeTEx version |
-| NETEX_2_COMPATIBILITY_1 | NeTEx 2 compatibility - Order attribute lower than 1 |
-| NETEX_2_COMPATIBILITY_2 | NeTEx 2 compatibility - Duplicate id and version in ordered elements |
-| NETEX_2_COMPATIBILITY_3 | NeTEx 2 compatibility - publication attribute |
-| NETEX_2_COMPATIBILITY_4 | NeTEx 2 compatibility - DataSource reference outside the file |
-| NETEX_2_COMPATIBILITY_5 | NeTEx 2 compatibility - Unresolvable dataSourceRef attribute |
-| NETEX_2_COMPATIBILITY_6 | NeTEx 2 compatibility - TrainElement in vehicles |
-| NETEX_2_COMPATIBILITY_7 | NeTEx 2 compatibility - EuroClass position in VehicleType |
-| NETEX_2_COMPATIBILITY_8 | NeTEx 2 compatibility - PassengerCapacity without id or version |
-| NETEX_2_COMPATIBILITY_9 | NeTEx 2 compatibility - Duplicate OperatingDay date |
-| UNSUPPORTED_NETEX_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx version is %s |
-| UNSUPPORTED_NETEX_MAJOR_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx major version is %s |
-| OUTDATED_NETEX_VERSION | NeTEx version %s is older than the minimum version %s (warning: the file is still validated) |
-| DEPRECATED_DATED_SERVICE_JOURNEY_REF | DatedServiceJourney uses deprecated DatedServiceJourneyRef element. Use replacedJourneys/DatedVehicleJourneyRef instead |
-| INVALID_TRANSPORT_MODE | Invalid transport mode |
-| TIMETABLED_PASSING_TIME_INCONSISTENT_TIME | ServiceJourney has inconsistent TimetabledPassingTime |
-| TIMETABLED_PASSING_TIME_INCOMPLETE_TIME | ServiceJourney has incomplete TimetabledPassingTime |
-| TIMETABLED_PASSING_TIME_NON_INCREASING_TIME | ServiceJourney has non-increasing TimetabledPassingTime |
-| HIGH_SPEED | ServiceJourney has too high speed |
-| WARNING_SPEED | ServiceJourney has high speed |
-| LOW_SPEED | ServiceJourney has low speed |
-| SAME_DEPARTURE_ARRIVAL_TIME | Same departure/arrival time for consecutive stops |
-| JOURNEY_PATTERN_NO_BOARDING_ALLOWED_AT_LAST_STOP | Last StopPointInJourneyPattern must not allow boarding |
-| JOURNEY_PATTERN_NO_ALIGHTING_ALLOWED_AT_FIRST_STOP | First StopPointInJourneyPattern must not allow alighting |
-| SAME_STOP_POINT_IN_JOURNEY_PATTERNS | JourneyPatterns have same StopPoints |
-| INVALID_NUMBER_OF_SERVICE_LINKS_IN_JOURNEY_PATTERN | Invalid number of ServiceLinks in JourneyPattern |
-| SAME_QUAY_REF_IN_CONSECUTIVE_STOP_POINTS_IN_JOURNEY_PATTERN | Same quay refs in consecutive stop points in journey pattern |
-
-### Interchange rules, also profile `Timetable`
-
-| Rule code | Description |
-|---|---|
-| DUPLICATE_INTERCHANGES | Duplicate interchanges found at %s |
-| MISSING_FROM_SERVICE_JOURNEY_IN_INTERCHANGE | Mandatory field FromJourneyRef is missing in ServiceJourneyInterchange |
-| MISSING_TO_SERVICE_JOURNEY_IN_INTERCHANGE | Mandatory field ToJourneyRef is missing in ServiceJourneyInterchange |
-| MISSING_FROM_STOP_POINT_IN_INTERCHANGE | Mandatory field FromPointRef is missing in ServiceJourneyInterchange |
-| MISSING_TO_STOP_POINT_IN_INTERCHANGE | Mandatory field ToPointRef is missing in ServiceJourneyInterchange |
-| FROM_POINT_REF_IN_INTERCHANGE_IS_NOT_PART_OF_FROM_JOURNEY_REF | FromPointRef in interchange is not a part of FromJourneyRef |
-| TO_POINT_REF_IN_INTERCHANGE_IS_NOT_PART_OF_TO_JOURNEY_REF | ToPointRef in interchange is not a part of ToJourneyRef |
-| DISTANCE_BETWEEN_STOP_POINTS_IN_INTERCHANGE_IS_MORE_THAN_MAX_LIMIT | Distance between stop points in interchange is more than maximum limit |
-| DISTANCE_BETWEEN_STOP_POINTS_IN_INTERCHANGE_IS_MORE_THAN_WARNING_LIMIT | Distance between stop points in interchange is more than warning limit |
-
-Three interchange validators are behind feature flags and are **off unless the environment enables them**
-(see `helm/antu/templates/configmap.yaml`):
-
-| Rule code | Description | Flag |
-|---|---|---|
-| RULE_SERVICE_JOURNEYS_HAS_TOO_LONG_WAITING_TIME_WARNING | Interchange waiting time is longer than expected | `interchange-waiting-time-validation-enabled` |
-| RULE_NO_INTERCHANGE_POSSIBLE | Feeder and consumer vehicle journeys have no interchange possibilities | `interchange-waiting-time-validation-enabled` |
-| INTERCHANGE_ALIGHTING_NOT_ALLOWED_FOR_ALIGHTING_STOP | Alighting is not allowed at the interchange alighting stop | `interchange-alighting-and-boarding-validation-enabled` |
-| INTERCHANGE_BOARDING_NOT_ALLOWED_FOR_BOARDING_STOP | Boarding is not allowed at the interchange boarding stop | `interchange-alighting-and-boarding-validation-enabled` |
-| RULE_NON_EXISTING_SERVICE_JOURNEY_REF | ServiceJourneyInterchange %s refers to non-existing service journey %s | `interchange-service-journey-references-exist-validator-enabled` |
-| RULE_NON_EXISTING_STOP_POINT_REF | ServiceJourneyInterchange %s refers to non-existing scheduled stop point %s | `interchange-service-journey-references-exist-validator-enabled` |
-
-## Profiles `TimetableFlexibleTransport` and `ImportTimetableFlexibleTransport`
-
-| Rule code | Description |
-|---|---|
-| NETEX_FILE_NAME_1 | Invalid filename |
-| NETEX_ID_1 | Duplicate element identifiers across files |
-| NETEX_ID_2 | Invalid id structure on element |
-| NETEX_ID_3 | Invalid structure on id %s. Expected %s |
-| NETEX_ID_4 | Use of unapproved codespace. Approved codespaces are %s |
-| NETEX_ID_4W | Use of unapproved codespace. Approved codespaces are %s |
-| NETEX_ID_5 | Unresolved reference to external reference data |
-| NETEX_ID_6 | Reference to %s is not allowed from element %s. Generally an element named XXXXRef may only reference elements of type XXXX |
-| NETEX_ID_7 | Invalid id structure on element |
-| NETEX_ID_8 | Missing version attribute on elements with id attribute |
-| NETEX_ID_9 | Missing version attribute on reference to local elements |
-| NETEX_ID_10 | Duplicate element identifiers across common files |
-| CODESPACE | Codespace %s is not in the list of valid codespaces for this data space. Valid codespaces are %s |
-| VERSION_NON_NUMERIC | Non-numeric NeTEx version |
-| NETEX_2_COMPATIBILITY_1 | NeTEx 2 compatibility - Order attribute lower than 1 |
-| NETEX_2_COMPATIBILITY_2 | NeTEx 2 compatibility - Duplicate id and version in ordered elements |
-| NETEX_2_COMPATIBILITY_3 | NeTEx 2 compatibility - publication attribute |
-| NETEX_2_COMPATIBILITY_4 | NeTEx 2 compatibility - DataSource reference outside the file |
-| NETEX_2_COMPATIBILITY_5 | NeTEx 2 compatibility - Unresolvable dataSourceRef attribute |
-| NETEX_2_COMPATIBILITY_6 | NeTEx 2 compatibility - TrainElement in vehicles |
-| NETEX_2_COMPATIBILITY_7 | NeTEx 2 compatibility - EuroClass position in VehicleType |
-| NETEX_2_COMPATIBILITY_8 | NeTEx 2 compatibility - PassengerCapacity without id or version |
-| NETEX_2_COMPATIBILITY_9 | NeTEx 2 compatibility - Duplicate OperatingDay date |
-| UNSUPPORTED_NETEX_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx version is %s |
-| UNSUPPORTED_NETEX_MAJOR_VERSION | NeTEx version %s is not supported. The most recent supported NeTEx major version is %s |
-| OUTDATED_NETEX_VERSION | NeTEx version %s is older than the minimum version %s (warning: the file is still validated) |
-| INVALID_FLEXIBLE_AREA | Invalid flexible area |
-
-## Profile `TimetableFlexibleTransportMerging`
-
-| Rule code | Description |
-|---|---|
-| NETEX_ID_1 | Duplicate element identifiers across files |
-| NETEX_ID_10 | Duplicate element identifiers across common files |
-
-## Profile `Stop`
-
-| Rule code | Description |
-|---|---|
-| NETEX_ID_1 | Duplicate element identifiers across files |
-| NETEX_ID_2 | Invalid id structure on element |
-| NETEX_ID_3 | Invalid structure on id %s. Expected %s |
-| NETEX_ID_4 | Use of unapproved codespace. Approved codespaces are %s |
-| NETEX_ID_4W | Use of unapproved codespace. Approved codespaces are %s |
-| NETEX_ID_5 | Unresolved reference to external reference data |
-| NETEX_ID_6 | Reference to %s is not allowed from element %s. Generally an element named XXXXRef may only reference elements of type XXXX |
-| NETEX_ID_7 | Invalid id structure on element |
-| NETEX_ID_8 | Missing version attribute on elements with id attribute |
-| NETEX_ID_9 | Missing version attribute on reference to local elements |
-| NETEX_ID_10 | Duplicate element identifiers across common files |
