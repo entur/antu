@@ -36,7 +36,7 @@ public class StopPointsInVehicleJourneyValidator
   static final ValidationRule RULE_TO_POINT_REF_IN_INTERCHANGE_IS_NOT_PART_OF_TO_JOURNEY_REF =
     new ValidationRule(
       "TO_POINT_REF_IN_INTERCHANGE_IS_NOT_PART_OF_TO_JOURNEY_REF",
-      "ToPointRef in interchange is not a part of FromJourneyRef",
+      "ToPointRef in interchange is not a part of ToJourneyRef",
       "Stop point (%s) is not a part of journey ref (%s).",
       Severity.WARNING
     );

@@ -29,7 +29,7 @@ public class EnturImportFlexTimetableDataValidationTreeFactory
         new ValidateNotExist(
           "lines/Line",
           CODE_LINE_10,
-          "Flexible line - Line not allowed",
+          "Line not allowed in imported flexible line files",
           "Line not allowed in imported flexible line files",
           Severity.ERROR
         )

@@ -23,7 +23,7 @@ public class SameQuayRefValidator implements JAXBValidator {
 
   static final ValidationRule RULE = new ValidationRule(
     "SAME_QUAY_REF_IN_CONSECUTIVE_STOP_POINTS_IN_JOURNEY_PATTERN",
-    "Same quay refs in consecutive stop points",
+    "Same quay refs in consecutive stop points in journey pattern",
     "Same quay refs in consecutive stop points [%s, %s] in journey pattern %s",
     WARNING
   );

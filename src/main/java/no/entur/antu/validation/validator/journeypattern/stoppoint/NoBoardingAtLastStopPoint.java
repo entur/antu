@@ -26,7 +26,7 @@ public class NoBoardingAtLastStopPoint extends ValidateNotExist {
       )
       """,
       "JOURNEY_PATTERN_NO_BOARDING_ALLOWED_AT_LAST_STOP",
-      "Journey Pattern - No boarding on last stop",
+      "Last StopPointInJourneyPattern must not allow boarding",
       "Last StopPointInJourneyPattern must not allow boarding",
       Severity.ERROR
     );

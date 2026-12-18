@@ -96,8 +96,9 @@ Where a severity comes from:
 * Every rule has a default name, message and severity in the code. The generic rules are defined in
   [netex-validator-java](https://github.com/entur/netex-validator-java), the rules specific to Entur in this
   repository.
-* [`src/main/resources/configuration.antu.yaml`](src/main/resources/configuration.antu.yaml) overrides the
-  severity of some rules for all profiles. A rule that is not in the file keeps its default.
+* [`src/main/resources/configuration.antu.yaml`](src/main/resources/configuration.antu.yaml) can override the
+  name or severity of a rule for all profiles. It lists only the rules where Antu deviates from the default,
+  and is currently empty. A rule that is not in the file keeps its default.
 * Two profiles add a second file on top of it:
   [`configuration.antu.flex.yaml`](src/main/resources/configuration.antu.flex.yaml) for the flexible transport
   profiles and [`configuration.antu.sweden.yaml`](src/main/resources/configuration.antu.sweden.yaml) for
