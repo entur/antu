@@ -36,7 +36,7 @@ public class MismatchedTransportModeSubModeValidator implements JAXBValidator {
   static final ValidationRule RULE_INVALID_TRANSPORT_SUB_MODE =
     new ValidationRule(
       "INVALID_TRANSPORT_SUB_MODE",
-      "Invalid transport sub-mode",
+      "Invalid transport sub mode",
       "Invalid transport sub-mode: The quay %s accepts %s, but the ServiceJourney %s is defined as %s",
       Severity.ERROR
     );

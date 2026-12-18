@@ -26,7 +26,7 @@ public class NoAlightingAtFirstStopPoint extends ValidateNotExist {
       )
       """,
       "JOURNEY_PATTERN_NO_ALIGHTING_ALLOWED_AT_FIRST_STOP",
-      "Journey Pattern - No alighting on first stop",
+      "First StopPointInJourneyPattern must not allow alighting",
       "First StopPointInJourneyPattern must not allow alighting",
       Severity.ERROR
     );

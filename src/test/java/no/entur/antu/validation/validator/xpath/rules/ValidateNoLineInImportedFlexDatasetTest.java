@@ -21,7 +21,7 @@ class ValidateNoLineInImportedFlexDatasetTest {
   private final ValidateNotExist validateLineNotExist = new ValidateNotExist(
     "ServiceFrame/lines/Line",
     "LINE_10",
-    "Flexible line - Line not allowed",
+    "Line not allowed in imported flexible line files",
     "Line not allowed in imported flexible line files",
     Severity.ERROR
   );
