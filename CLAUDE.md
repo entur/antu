@@ -64,12 +64,6 @@ in `config/TimetableDataValidatorConfig.java`, `config/StopPlaceDataValidatorCon
 `sweden/config/` and `finland/config/`, and a few interchange validators are behind feature flags that
 default to off.
 
-The first half of `README.md` tells data providers and consumers what a validation means (outcome, early
-stops, schema version, severities), so a change to that behaviour is a change to the README too.
-`docs/rules.md` is generated: `RuleDocumentationTest` fails when it is out of date and rewrites it with
-`-Dantu.rules.doc.update=true`. Dataset validators expose no rule list, so theirs are a hand-written table in
-the README.
-
 ## Common Tasks
 
 ### Building the Project
