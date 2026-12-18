@@ -85,8 +85,6 @@ auth0:
 
 roleAssignmentExtractor: baba
 
-stopPlaceCacheRefreshQuartzTrigger: ?cron=0+0+03,14+?+*+*
-
 jvm:
   # JMX for port-forward debugging, never in prd. jmxremote.host binds the registry and the connector
   # to loopback; without it they listen on the pod IP, unauthenticated.

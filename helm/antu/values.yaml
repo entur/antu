@@ -155,11 +155,6 @@ common:
   ingress:
     trafficType: api
 
-# Read only by the Camel-era keys kept in the ConfigMap for the removal release. Delete with them.
-kubernetes:
-  namespace: antu
-  maxPods: 10
-
 # How often the leader checks the bucket for a new stop place export.
 # Spring cron: second minute hour day-of-month month day-of-week.
 #
@@ -168,10 +163,6 @@ kubernetes:
 # schedule no longer has to guess right. It is also how often a failed refresh is retried, which is
 # why it is not shorter.
 stopPlaceCacheRefreshCron: 0 */15 * * * *
-
-# The same schedule as a quartz trigger URI, for the version being replaced. Delete with the Camel-era
-# ConfigMap keys.
-stopPlaceCacheRefreshQuartzTrigger: ?cron=0+0+01,14+?+*+*
 
 # Validations one pod runs at a time. Bounds heap: each one holds a whole NeTEx file.
 jobConsumers: 1
