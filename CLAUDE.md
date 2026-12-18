@@ -52,14 +52,17 @@ being processed. Nothing in the application touches it.
 Antu supports multiple validation profiles with different rule sets:
 
 1. **Timetable**: standard timetable data, including the interchange rules
-2. **TimetableFlexibleTransport**: flexible transport services
-3. **ImportTimetableFlexibleTransport**: import variant of flexible transport
-4. **TimetableFlexibleTransportMerging**: merging validation
-5. **Stop**: stop place data
+2. **TimetableSweden**, **TimetableFinland**: timetable data of Swedish and Finnish codespaces, without the
+   checks against the Norwegian registers
+3. **TimetableFlexibleTransport**: flexible transport services
+4. **ImportTimetableFlexibleTransport**: import variant of flexible transport
+5. **TimetableFlexibleTransportMerging**: merging validation, id uniqueness only, no schema validation
+6. **Stop**: stop place data
 
-`README.md` lists the rule codes per profile. Which validators a profile runs is wired in
-`config/TimetableDataValidatorConfig.java`, `config/StopPlaceDataValidatorConfig.java` and `config/flex/`,
-and a few interchange validators are behind feature flags that default to off.
+`ValidationProfile` is the list; Marduk picks the profile per stage. Which validators a profile runs is wired
+in `config/TimetableDataValidatorConfig.java`, `config/StopPlaceDataValidatorConfig.java`, `config/flex/`,
+`sweden/config/` and `finland/config/`, and a few interchange validators are behind feature flags that
+default to off.
 
 ## Common Tasks
 
