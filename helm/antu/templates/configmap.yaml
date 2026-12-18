@@ -192,46 +192,6 @@ data:
 
     antu.validation.latest-supported-netex-major-version={{ .Values.antu.validation.latestSupportedNetexMajorVersion | default 1 }}
     antu.validation.minimum-netex-version={{ .Values.antu.validation.minimumNetexVersion | default "v1_16" }}
-
-    # ----------------------------------------------------------------------------------------------
-    # KEPT FOR THE CAMEL-REMOVAL RELEASE ONLY. Delete this whole block in the follow-up release,
-    # together with rbac.yaml, the kubernetes and stopPlaceCacheRefreshQuartzTrigger values, and the two
-    # aggregation topics in terraform.
-    #
-    # Nothing here is read by this version: no property below matches anything it binds, and Spring
-    # ignores the rest. They are here for the version being replaced.
-    #
-    # helm applies this ConfigMap before the first pod is replaced, and kubelet re-syncs the mounted
-    # volume into pods that are still running the old jar. Any old pod that restarts during the rollout,
-    # or any rollback that swaps the image without also rolling back this ConfigMap, boots the old code
-    # against whatever is in this file. Without camel.cluster.kubernetes.enabled there is no
-    # CamelClusterService, and MasterComponent throws "No cluster service found" on the first master:
-    # route, so the CamelContext fails to start and the pod CrashLoops. Four routes use master:.
-    #
-    # The rest are not fatal but are not free either: antu.stop.refresh.interval defaults to
-    # trigger.repeatCount=0, so dropping it does not fall back to a schedule, it stops the stop place
-    # cache refreshing at all.
-    spring.mvc.servlet.load-on-startup=1
-    spring.task.execution.pool.core-size=32
-    camel.main.name=antu
-    camel.dataformat.jackson.module-refs=jacksonJavaTimeModule
-    camel.dataformat.jackson.include=NON_NULL
-    camel.cluster.file.enabled=false
-    camel.cluster.kubernetes.enabled=true
-    camel.cluster.kubernetes.cluster-labels[app]=antu
-    camel.cluster.kubernetes.config-map-name=antu-leaders
-    camel.main.stream-caching-enabled=false
-    camel.main.stream-caching-spool-enabled=true
-    camel.component.platform-http.serverRequestValidation=false
-    camel.component.google-pubsub.synchronous-pull-retryable-codes=DEADLINE_EXCEEDED
-    logging.level.org.apache.camel.component.http.HttpComponent=WARN
-    antu.shutdown.timeout=175
-    antu.camel.redelivery.max=0
-    antu.organisation.refresh.interval=trigger.repeatInterval=1800000&trigger.repeatCount=-1&stateful=true
-    antu.stop.refresh.interval={{ .Values.stopPlaceCacheRefreshQuartzTrigger }}
-    antu.kubernetes.namespace={{ .Values.kubernetes.namespace }}
-    antu.kubernetes.maxpods={{ .Values.kubernetes.maxPods }}
-    # ----------------------------------------------------------------------------------------------
 kind: ConfigMap
 metadata:
   name: antu-config
