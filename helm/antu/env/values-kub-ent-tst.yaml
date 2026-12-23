@@ -1,17 +1,35 @@
 common:
   env: tst
-  configmap:
-    data:
+  container:
+    env:
+      # JVM flags. The java launcher reads JDK_JAVA_OPTIONS and logs it once at start ("Picked up ...").
+      # The value is in the pod spec, so a change rolls the pods and needs no new image. Keep the dev, tst and
+      # prd lists the same, except for JMX. -Xmx: see common.container.memory in values.yaml.
+      # ExitOnOutOfMemoryError: otherwise an OOME kills only the validating thread, and the pod stays Ready
+      # and keeps leasing jobs it cannot finish.
       # JMX for port-forward debugging, never in prd. jmxremote.host binds the registry and the connector
-      # to loopback; without it they listen on the pod IP, unauthenticated. JAVA_TOOL_OPTIONS and not
-      # JDK_JAVA_OPTIONS: container.env is a list, and an env file that sets it replaces the whole list.
-      JAVA_TOOL_OPTIONS: >-
-        -Dcom.sun.management.jmxremote.host=127.0.0.1
-        -Dcom.sun.management.jmxremote.port=9999
-        -Dcom.sun.management.jmxremote.rmi.port=9998
-        -Dcom.sun.management.jmxremote.authenticate=false
-        -Dcom.sun.management.jmxremote.ssl=false
-        -Djava.rmi.server.hostname=127.0.0.1
+      # to loopback; without it they listen on the pod IP, unauthenticated.
+      - name: JDK_JAVA_OPTIONS
+        value: >-
+          -Xmx3000m
+          -Xms128m
+          -Xss512k
+          -XX:ActiveProcessorCount=2
+          -XX:+ExitOnOutOfMemoryError
+          -XX:+IgnoreUnrecognizedVMOptions
+          -Dspring.config.location=/etc/application-config/application.properties
+          -Dfile.encoding=UTF-8
+          -Dcom.sun.management.jmxremote.host=127.0.0.1
+          -Dcom.sun.management.jmxremote.port=9999
+          -Dcom.sun.management.jmxremote.rmi.port=9998
+          -Dcom.sun.management.jmxremote.authenticate=false
+          -Dcom.sun.management.jmxremote.ssl=false
+          -Djava.rmi.server.hostname=127.0.0.1
+      - name: ANTU_REDIS_AUTHENTICATION_STRING
+        valueFrom:
+          secretKeyRef:
+            key: redis-authentication-string
+            name: ror-antu-secret
   ingress:
     host: timetable-validation-v1-validation-gcp2.staging.entur.io
   # Thresholds explained in values.yaml under common.hpa. project_id must match gcp.pubsubProjectId.

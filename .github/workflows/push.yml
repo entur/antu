@@ -69,7 +69,7 @@ jobs:
       # exists in the cluster, which is fine. Anything earlier (wrong class file version, a flag the
       # JRE rejects) never gets that far.
       - run: |
-          opts=$(yq '.common.container.env[] | select(.name == "JDK_JAVA_OPTIONS") | .value' helm/antu/values.yaml | sed 's#-Dspring.config.location=[^ ]*##')
+          opts=$(yq '.common.container.env[] | select(.name == "JDK_JAVA_OPTIONS") | .value' helm/antu/env/values-kub-ent-prd.yaml | sed 's#-Dspring.config.location=[^ ]*##')
           # An empty or truncated lift would still let the app log "using Java", so fail loudly here
           # instead of silently degrading the gate to a flagless run.
           case "$opts" in *-Xmx*) ;; *) echo "::error::could not read JDK_JAVA_OPTIONS"; exit 1 ;; esac

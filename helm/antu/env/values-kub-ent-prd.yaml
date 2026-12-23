@@ -1,5 +1,28 @@
 common:
   env: prd
+  container:
+    env:
+      # JVM flags. The java launcher reads JDK_JAVA_OPTIONS and logs it once at start ("Picked up ...").
+      # The value is in the pod spec, so a change rolls the pods and needs no new image. Keep the dev, tst and
+      # prd lists the same, except for JMX. -Xmx: see common.container.memory in values.yaml.
+      # ExitOnOutOfMemoryError: otherwise an OOME kills only the validating thread, and the pod stays Ready
+      # and keeps leasing jobs it cannot finish.
+      # The docker-smoke job in .github/workflows/push.yml starts the image with this value.
+      - name: JDK_JAVA_OPTIONS
+        value: >-
+          -Xmx3000m
+          -Xms128m
+          -Xss512k
+          -XX:ActiveProcessorCount=2
+          -XX:+ExitOnOutOfMemoryError
+          -XX:+IgnoreUnrecognizedVMOptions
+          -Dspring.config.location=/etc/application-config/application.properties
+          -Dfile.encoding=UTF-8
+      - name: ANTU_REDIS_AUTHENTICATION_STRING
+        valueFrom:
+          secretKeyRef:
+            key: redis-authentication-string
+            name: ror-antu-secret
   ingress:
     host: timetable-validation-v1-validation-gcp2.entur.io
   # Thresholds explained in values.yaml under common.hpa. project_id must match gcp.pubsubProjectId.
