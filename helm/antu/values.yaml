@@ -17,33 +17,13 @@ common:
     # 2500m against a 3000Mi limit that was about 500Mi, so the container was OOM-killed by the kernel
     # before the heap ever reached its ceiling - which is why ExitOnOutOfMemoryError never fired and the
     # restarts left no log line at all. Keep the gap at roughly a quarter of the limit: -Xmx is the first
-    # flag in JDK_JAVA_OPTIONS below. The chart sets the memory limit equal to the request and no
+    # flag in JDK_JAVA_OPTIONS in env/values-kub-ent-*.yaml. The chart sets the memory limit equal to the request and no
     # CPU limit.
     cpu: 1.5
     memory: 4096
     prometheus:
       enabled: true
-    env:
-      # JVM flags. The java launcher reads JDK_JAVA_OPTIONS and logs it once at start ("Picked up ...").
-      # The value is in the pod spec, so a change rolls the pods and needs no new image.
-      # -Xmx: see memory above. ExitOnOutOfMemoryError: otherwise an OOME kills only the validating
-      # thread, and the pod stays Ready and keeps leasing jobs it cannot finish.
-      # The docker-smoke job in .github/workflows/push.yml starts the image with this value.
-      - name: JDK_JAVA_OPTIONS
-        value: >-
-          -Xmx3000m
-          -Xms128m
-          -Xss512k
-          -XX:ActiveProcessorCount=2
-          -XX:+ExitOnOutOfMemoryError
-          -XX:+IgnoreUnrecognizedVMOptions
-          -Dspring.config.location=/etc/application-config/application.properties
-          -Dfile.encoding=UTF-8
-      - name: ANTU_REDIS_AUTHENTICATION_STRING
-        valueFrom:
-          secretKeyRef:
-            key: redis-authentication-string
-            name: ror-antu-secret
+    # env: in each env/values-kub-ent-*.yaml, as the JVM flags differ per environment.
     envFrom:
       - configMapRef:
           name: antu-redis-configmap
