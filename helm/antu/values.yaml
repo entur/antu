@@ -17,13 +17,28 @@ common:
     # 2500m against a 3000Mi limit that was about 500Mi, so the container was OOM-killed by the kernel
     # before the heap ever reached its ceiling - which is why ExitOnOutOfMemoryError never fired and the
     # restarts left no log line at all. Keep the gap at roughly a quarter of the limit: -Xmx is the first
-    # flag in jvm.args at the end of this file. The chart sets the memory limit equal to the request and no
+    # flag in JDK_JAVA_OPTIONS below. The chart sets the memory limit equal to the request and no
     # CPU limit.
     cpu: 1.5
     memory: 4096
     prometheus:
       enabled: true
     env:
+      # JVM flags. The java launcher reads JDK_JAVA_OPTIONS and logs it once at start ("Picked up ...").
+      # The value is in the pod spec, so a change rolls the pods and needs no new image.
+      # -Xmx: see memory above. ExitOnOutOfMemoryError: otherwise an OOME kills only the validating
+      # thread, and the pod stays Ready and keeps leasing jobs it cannot finish.
+      # The docker-smoke job in .github/workflows/push.yml starts the image with this value.
+      - name: JDK_JAVA_OPTIONS
+        value: >-
+          -Xmx3000m
+          -Xms128m
+          -Xss512k
+          -XX:ActiveProcessorCount=2
+          -XX:+ExitOnOutOfMemoryError
+          -XX:+IgnoreUnrecognizedVMOptions
+          -Dspring.config.location=/etc/application-config/application.properties
+          -Dfile.encoding=UTF-8
       - name: ANTU_REDIS_AUTHENTICATION_STRING
         valueFrom:
           secretKeyRef:
@@ -166,38 +181,3 @@ stopPlaceCacheRefreshCron: 0 */15 * * * *
 
 # Validations one pod runs at a time. Bounds heap: each one holds a whole NeTEx file.
 jobConsumers: 1
-
-# JVM flags. templates/configmap.yaml writes them one per line to the jvm.args key of antu-config, and the
-# Dockerfile entrypoint gives that file to java as an argument file (java @file). An argument file rather
-# than JDK_JAVA_OPTIONS: the JVM announces that variable on stderr at every start, and Cloud Logging tags
-# it ERROR. The HPA restarts pods all day, so it drowns antu's real errors. A flag that contains a space
-# must be quoted.
-jvm:
-  # -Xmx: see common.container.memory.
-  #
-  # ExitOnOutOfMemoryError: otherwise an OOME kills only the validating thread and the pod stays Ready
-  # and keeps leasing jobs it cannot finish.
-  #
-  # sun-misc-unsafe-memory-access: load-bearing on JDK 24 and later. Kryo's FieldSerializer calls
-  # Unsafe.objectFieldOffset, and Kryo is the codec for every Redis structure the pipeline runs on: the
-  # validation state, the barrier arrival sets, the temporary files. JDK 25 still defaults to warn, so
-  # without this the pods work until a base image bump flips the default to deny, and then no pod can
-  # read or write Redis at all. Verified on 25.0.4: records survive deny, plain POJOs do not.
-  #
-  # Read by the docker-smoke job in .github/workflows/push.yml, which is the only thing in CI that
-  # starts the image. Keep it here rather than inline elsewhere, or that gate goes stale.
-  args:
-    - -Xmx3000m
-    - -Xms128m
-    - -Xss512k
-    - -XX:ActiveProcessorCount=2
-    - -XX:+ExitOnOutOfMemoryError
-    - -XX:+IgnoreUnrecognizedVMOptions
-    - --enable-native-access=ALL-UNNAMED
-    - --sun-misc-unsafe-memory-access=allow
-    - --add-opens=java.base/java.nio=ALL-UNNAMED
-    - --add-opens=java.base/sun.nio.ch=ALL-UNNAMED
-    - -Dspring.config.location=/etc/application-config/application.properties
-    - -Dfile.encoding=UTF-8
-  # Written after args. Set in env/values-kub-ent-*.yaml.
-  argsExtra: []
