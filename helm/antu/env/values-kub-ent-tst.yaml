@@ -1,5 +1,17 @@
 common:
   env: tst
+  configmap:
+    data:
+      # JMX for port-forward debugging, never in prd. jmxremote.host binds the registry and the connector
+      # to loopback; without it they listen on the pod IP, unauthenticated. JAVA_TOOL_OPTIONS and not
+      # JDK_JAVA_OPTIONS: container.env is a list, and an env file that sets it replaces the whole list.
+      JAVA_TOOL_OPTIONS: >-
+        -Dcom.sun.management.jmxremote.host=127.0.0.1
+        -Dcom.sun.management.jmxremote.port=9999
+        -Dcom.sun.management.jmxremote.rmi.port=9998
+        -Dcom.sun.management.jmxremote.authenticate=false
+        -Dcom.sun.management.jmxremote.ssl=false
+        -Djava.rmi.server.hostname=127.0.0.1
   ingress:
     host: timetable-validation-v1-validation-gcp2.staging.entur.io
   # Thresholds explained in values.yaml under common.hpa. project_id must match gcp.pubsubProjectId.
@@ -84,14 +96,3 @@ auth0:
     audience: https://api.staging.entur.io
 
 roleAssignmentExtractor: baba
-
-jvm:
-  # JMX for port-forward debugging, never in prd. jmxremote.host binds the registry and the connector
-  # to loopback; without it they listen on the pod IP, unauthenticated.
-  argsExtra:
-    - -Dcom.sun.management.jmxremote.host=127.0.0.1
-    - -Dcom.sun.management.jmxremote.port=9999
-    - -Dcom.sun.management.jmxremote.rmi.port=9998
-    - -Dcom.sun.management.jmxremote.authenticate=false
-    - -Dcom.sun.management.jmxremote.ssl=false
-    - -Djava.rmi.server.hostname=127.0.0.1
